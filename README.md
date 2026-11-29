@@ -23,6 +23,7 @@ Nightly builds are available on the [Actions](https://github.com/CTNH-Team/CTNH-
 
 - [GregTech-Addon-Template](https://github.com/JuiceyBeans/GregTech-Addon-Template) 
 - Some machines from [GTNN](https://github.com/Arborsm/GT--) and [GTMThings](https://github.com/liansishen/GTMThings)
+- Ark of Homo combat is inspired by the Ark of the Cosmos from Terraria's [Calamity Mod](https://github.com/CalamityTeam/CalamityModPublic).
 
 ## License
 
