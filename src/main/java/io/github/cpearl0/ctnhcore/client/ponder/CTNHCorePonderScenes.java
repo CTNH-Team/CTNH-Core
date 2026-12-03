@@ -11,6 +11,7 @@ import io.github.cpearl0.ctnhcore.client.ponder.Kinetic.*;
 import io.github.cpearl0.ctnhcore.client.ponder.Misc.Drum;
 import io.github.cpearl0.ctnhcore.client.ponder.Misc.WrenchUsage;
 import io.github.cpearl0.ctnhcore.client.ponder.example.ChemicalReactorUi;
+import io.github.cpearl0.ctnhcore.data.tags.ItemTags;
 import io.github.cpearl0.ctnhcore.registry.machines.multiblock.GTNNMultiblocks;
 import io.github.cpearl0.ctnhcore.registry.machines.multiblock.MultiblocksA;
 
@@ -21,9 +22,14 @@ import com.gregtechceu.gtceu.common.data.GTMaterialItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTResearchMachines;
+import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
+
+import tech.vixhentx.mcmod.ctnhlib.client.ponder.CTNHPonderItemTags;
+
+import java.util.List;
 
 public final class CTNHCorePonderScenes {
 
@@ -32,15 +38,7 @@ public final class CTNHCorePonderScenes {
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(MultiblocksA.MEADOW.getId())
                 .addStoryBoard("meadow/common", Meadow::Common, CTNHCorePonderTags.CTNHPonder);;
-        helper.forComponents(
-                GTMachines.WOODEN_DRUM.getId(),
-                GTMachines.BRONZE_DRUM.getId(),
-                GTMachines.STEEL_DRUM.getId(),
-                GTMachines.ALUMINIUM_DRUM.getId(),
-                GTMachines.STAINLESS_STEEL_DRUM.getId(),
-                GTMachines.GOLD_DRUM.getId(),
-                GTMachines.TITANIUM_DRUM.getId(),
-                GTMachines.TUNGSTENSTEEL_DRUM.getId())
+        CTNHPonderItemTags.forItemTags(helper, GTMachines.STEEL_DRUM.getId(), List.of(ItemTags.DRUMS))
                 .addStoryBoard("drum/common", Drum::Common, CTNHCorePonderTags.Misc);
 
         helper.forComponents(GTMultiMachines.COKE_OVEN.getId())
@@ -78,7 +76,9 @@ public final class CTNHCorePonderScenes {
         helper.forComponents(GTNNMultiblocks.CHEMICAL_PLANT.getId())
                 .addStoryBoard("chemical_plant/common", ChemicalPlant::Common, CTNHCorePonderTags.CTNHPonder);
 
-        helper.forComponents(GTMaterialItems.TOOL_ITEMS.get(GTMaterials.Iron, GTToolType.WRENCH).getId())
+        CTNHPonderItemTags
+                .forItemTags(helper, GTMaterialItems.TOOL_ITEMS.get(GTMaterials.Iron, GTToolType.WRENCH).getId(),
+                        List.of(CustomTags.CRAFTING_WRENCHES))
                 .addStoryBoard("wrench/common", WrenchUsage::Common, CTNHCorePonderTags.Misc);
 
         helper.forComponents(ResourceLocation.fromNamespaceAndPath("jackseconomy", "mechanical_exporter"))

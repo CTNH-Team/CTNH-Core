@@ -1,22 +1,24 @@
 package io.github.cpearl0.ctnhcore.client.ponder;
 
 import io.github.cpearl0.ctnhcore.CTNHCore;
+import io.github.cpearl0.ctnhcore.data.tags.ItemTags;
 import io.github.cpearl0.ctnhcore.registry.machines.multiblock.GTNNMultiblocks;
 import io.github.cpearl0.ctnhcore.registry.machines.multiblock.Mechanical;
 import io.github.cpearl0.ctnhcore.registry.machines.multiblock.MultiblocksA;
 
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.common.data.GTItems;
-import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterialItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTResearchMachines;
+import com.gregtechceu.gtceu.data.recipe.CustomTags;
 
 import net.createmod.ponder.api.registration.PonderTagRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
 
 import tech.vixhentx.mcmod.ctnhlib.client.ponder.CTNHPonderTagHelper;
+import tech.vixhentx.mcmod.ctnhlib.client.ponder.PonderTagItemGroups;
 
 import static io.github.cpearl0.ctnhcore.registry.CTNHRegistration.REGISTRATE;
 
@@ -56,9 +58,8 @@ public final class CTNHCorePonderTags {
                 .add(Mechanical.MECHANICAL_SIFTER.getId())
                 .add(Mechanical.MECHANICAL_LATHE.getId());
 
-        helper.addToTag(Misc)
-                .add(GTMachines.STEEL_DRUM.getId())
-                .add(GTMaterialItems.TOOL_ITEMS.get(GTMaterials.Iron, GTToolType.WRENCH).getId());
+        PonderTagItemGroups.addItemTagGroup(helper, Misc, ItemTags.DRUMS);
+        PonderTagItemGroups.addItemTagGroup(helper, Misc, CustomTags.CRAFTING_WRENCHES);
 
         helper.addToTag(CTNHPonder)
                 .add(GTMultiMachines.COKE_OVEN.getId())
