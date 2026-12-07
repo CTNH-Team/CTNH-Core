@@ -10,6 +10,7 @@ import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMaterialItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.machines.GCYMMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTResearchMachines;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
@@ -63,6 +64,8 @@ public final class CTNHCorePonderTags {
 
         helper.addToTag(CTNHPonder)
                 .add(GTMultiMachines.COKE_OVEN.getId())
+                .add(GTMultiMachines.DISTILLATION_TOWER.getId())
+                .add(GCYMMachines.LARGE_DISTILLERY.getId())
                 .add(GTMultiMachines.CLEANROOM.getId())
                 .add(GTMultiMachines.ASSEMBLY_LINE.getId())
                 .add(GTResearchMachines.HIGH_PERFORMANCE_COMPUTING_ARRAY.getId())

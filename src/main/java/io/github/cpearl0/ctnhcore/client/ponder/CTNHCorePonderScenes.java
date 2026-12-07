@@ -6,6 +6,7 @@ import io.github.cpearl0.ctnhcore.client.ponder.Electric.ChemicalPlant;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.Cleanroom;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.CokeOven;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.ComputationNetwork;
+import io.github.cpearl0.ctnhcore.client.ponder.Electric.DistillationTower;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.NeutronActivator;
 import io.github.cpearl0.ctnhcore.client.ponder.Kinetic.*;
 import io.github.cpearl0.ctnhcore.client.ponder.Misc.Drum;
@@ -20,6 +21,7 @@ import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterialItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.data.machines.GCYMMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTMultiMachines;
 import com.gregtechceu.gtceu.common.data.machines.GTResearchMachines;
 import com.gregtechceu.gtceu.data.recipe.CustomTags;
@@ -43,6 +45,15 @@ public final class CTNHCorePonderScenes {
 
         helper.forComponents(GTMultiMachines.COKE_OVEN.getId())
                 .addStoryBoard("coke_oven/common", CokeOven::Common, CTNHCorePonderTags.CTNHPonder);
+
+        helper.forComponents(GTMultiMachines.DISTILLATION_TOWER.getId())
+                .addStoryBoard("distillation_tower/building", DistillationTower::building,
+                        CTNHCorePonderTags.CTNHPonder)
+                .addStoryBoard("distillation_tower/operation", DistillationTower::operation,
+                        CTNHCorePonderTags.CTNHPonder);
+        helper.forComponents(GTMultiMachines.DISTILLATION_TOWER.getId(), GCYMMachines.LARGE_DISTILLERY.getId())
+                .addStoryBoard("large_distillery/building", DistillationTower::largeDistillery,
+                        CTNHCorePonderTags.CTNHPonder);
 
         helper.forComponents(GTMultiMachines.CLEANROOM.getId())
                 .addStoryBoard("cleanroom/building", Cleanroom::building, CTNHCorePonderTags.CTNHPonder)
