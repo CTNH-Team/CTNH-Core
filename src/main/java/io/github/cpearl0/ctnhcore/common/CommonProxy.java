@@ -74,7 +74,6 @@ public class CommonProxy {
         CTNHRegistration.REGISTRATE.registerRegistrate();
         CTNHEnchantments.Enchantments.register(modEventBus);
         CTNHRecipes.init(modEventBus);
-        CTNHTemperatureModifierRegister.init();
         CTNHCoreDatagen.init();
         CTNHConfig.init();
         CTNHDamageTypes.init();

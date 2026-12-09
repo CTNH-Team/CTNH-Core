@@ -33,7 +33,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import com.ctnhlang.CN;
 import com.ctnhlang.EN;
@@ -1205,17 +1204,6 @@ public class CTNHItems {
                     .meat()
                     .alwaysEat()
                     .fast()
-                    .effect(() -> new MobEffectInstance(MobEffects.DIG_SPEED, 20 * 1800, 0), 1.0f)
-                    .effect(() -> {
-                        var effect = ForgeRegistries.MOB_EFFECTS.getValue(
-                                ResourceLocation.tryBuild("legendarysurvivaloverhaul", "heat_immunity"));
-                        return effect != null ? new MobEffectInstance(effect, 20 * 1800, 0) : null;
-                    }, 1.0f)
-                    .effect(() -> {
-                        var effect = ForgeRegistries.MOB_EFFECTS.getValue(
-                                ResourceLocation.tryBuild("legendarysurvivaloverhaul", "cold_immunity"));
-                        return effect != null ? new MobEffectInstance(effect, 20 * 1800, 0) : null;
-                    }, 1.0f)
                     .build())))
             .register();
 

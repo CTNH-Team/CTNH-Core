@@ -85,7 +85,6 @@ public class RecipeRemoval {
         gtceuRemovals();
         hostilenetworksRemovals();
         javdRemovals();
-        legendarysurvivaloverhaulRemovals();
         mae2Removals();
         merequesterRemovals();
         minecraftRemovals();
@@ -361,10 +360,6 @@ public class RecipeRemoval {
 
     public static void javdRemovals() {
         remove(new RemoveFilter().id("javd:portal_block"));
-    }
-
-    public static void legendarysurvivaloverhaulRemovals() {
-        remove(new RemoveFilter().id("legendarysurvivaloverhaul:thermometer"));
     }
 
     public static void mae2Removals() {

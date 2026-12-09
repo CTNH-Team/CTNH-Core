@@ -5,7 +5,6 @@ import io.github.cpearl0.ctnhcore.client.renderer.MartialMoralityEyeRender;
 import io.github.cpearl0.ctnhcore.common.block.CTNHFusionCasingType;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.LargeBottleMachine;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.SlaughterHouseMachine;
-import io.github.cpearl0.ctnhcore.common.machine.multiblock.UnderfloorHeatingMachine;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.electric.*;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.electric.rareearth.ProcessControlProfile;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.electric.rareearth.ProcessControlledCoilMultiblockMachine;
@@ -16,7 +15,6 @@ import io.github.cpearl0.ctnhcore.common.machine.multiblock.generator.Photovolta
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.kinetic.IndustrialPrimitiveBlastFurnaceMachine;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.kinetic.MeadowMachine;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.part.CTNHPartAbility;
-import io.github.cpearl0.ctnhcore.integration.legendary.UnderfloorHeatingSystemTempModifier;
 import io.github.cpearl0.ctnhcore.registry.CTNHBlocks;
 import io.github.cpearl0.ctnhcore.registry.CTNHRecipeModifiers;
 import io.github.cpearl0.ctnhcore.registry.CTNHRecipeTypes;
@@ -49,9 +47,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.WeatheringCopper;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.phys.AABB;
 
 import com.ctnhlang.CN;
 import com.ctnhlang.EN;
@@ -60,8 +55,6 @@ import com.enderio.base.common.init.EIOBlocks;
 import com.mo_guang.ctpp.api.CTPPPartAbility;
 import com.mo_guang.ctpp.api.pattern.FactoryStaticBlockPattern;
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.block.CopperBlockSet;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import tech.vixhentx.mcmod.ctnhlib.langprovider.Lang;
 
@@ -1024,27 +1017,6 @@ public class MultiblocksA {
     public static Lang sweatShopTooltip8;
 
 
-    @CN("用蒸汽温暖你的心")
-    @EN("Warm your heart with steam")
-    public static Lang underfloorHeatingSystemTooltip0;
-
-
-    @CN("地暖系统依靠蒸汽供暖，占地一个区块，能对§a周围5*5的区块§r产生供暖，供暖只会在地暖上方十格内生效")
-    @EN("The underfloor heating system uses steam for heating. Occupying one chunk, it can heat §aa 5×5 chunk area§r around it. Heating only works within 10 blocks above the system")
-    public static Lang underfloorHeatingSystemTooltip1;
-
-
-    @CN("铜砖瓦会生锈，生锈后地暖系统的供暖能力会减弱")
-    @EN("Copper brick tiles will rust over time, reducing the heating efficiency of the system when rusted")
-    public static Lang underfloorHeatingSystemTooltip2;
-
-
-    @CN("可以调节速率，以降低供暖功率并减少蒸汽消耗，最低降至25%")
-    @EN("Adjustable rate allows reducing heating power and steam consumption, with minimum setting at 25%")
-    public static Lang underfloorHeatingSystemTooltip3;
-
-
-
     @CN("在真空和受控升温条件下烧结、蒸馏稀土材料。")
     @EN("Sinters and distils rare-earth materials under vacuum and controlled heating.")
     public static Lang vacuumSinteringTowerTooltip1;
@@ -1216,12 +1188,6 @@ public class MultiblocksA {
     public static Lang gtceuSlaughterHouse;
 
 
-    @Key("gtceu.underfloor_heating_system")
-    @CN("地暖")
-    @EN("Underfloor Heating")
-    public static Lang gtceuUnderfloorHeatingSystem;
-
-
     @CN("超速离心")
     @EN("Super Centrifuge")
     public static Lang superCentrifuge;
@@ -1239,91 +1205,6 @@ public class MultiblocksA {
 
 
     public static void init(){}
-    public static final MultiblockMachineDefinition UNDERFLOOR_HEATING_SYSTEM = REGISTRATE.multiblock("underfloor_heating_system", UnderfloorHeatingMachine::new)
-            .cnLangValue("地暖")
-            .rotationState(RotationState.NON_Y_AXIS)
-            .recipeType(CTNHRecipeTypes.UNDERFLOOR_HEATING_SYSTEM)
-            .tooltips(underfloorHeatingSystemTooltip0.translate().withStyle(ChatFormatting.GRAY),
-                    underfloorHeatingSystemTooltip1.translate(),
-                    underfloorHeatingSystemTooltip2.translate(),
-                    underfloorHeatingSystemTooltip3.translate())
-            .pattern(definition -> FactoryBlockPattern.start()
-                    .aisle("AAAAAAAAAAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAA@AAAAAAA")
-                    .where("A", Predicates.blocks(AllBlocks.COPPER_SHINGLES.getStandard().get())
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.EXPOSED, false).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.WEATHERED, false).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.OXIDIZED, false).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.EXPOSED, true).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.WEATHERED, true).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.OXIDIZED, true).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.UNAFFECTED, true).get()))
-                            .or(Predicates.autoAbilities(definition.getRecipeTypes())))
-                    .where("B", Predicates.blocks(CASING_BRONZE_PIPE.get()))
-                    .where("@", Predicates.controller(Predicates.blocks(definition.get())))
-                    .build())
-            .workableCasingModel(Create.asResource("block/copper/copper_shingles"),
-                    GTCEu.id("block/multiblock/multiblock_tank"))
-            .beforeWorking((machine, recipe) -> {
-                var efficiency = ((UnderfloorHeatingMachine) machine).getEfficiency();
-                machine.self().getHolder().self().getPersistentData().putDouble("efficiency", efficiency);
-                return null;
-            })
-            .recipeModifier((machine, group, recipe) -> {
-                if (machine instanceof UnderfloorHeatingMachine underfloorHeatingMachine) {
-                    recipe.multiplyInputs(underfloorHeatingMachine.rate / 100);
-                }
-                return null;
-            })
-            .onWorking(machine -> {
-                if (machine instanceof UnderfloorHeatingMachine) {
-                    var pos = machine.self().getPos();
-                    var facing = machine.self().getFrontFacing();
-                    double efficiency = machine.self().getHolder().self().getPersistentData().getDouble("efficiency");
-                    if (machine.self().getOffsetTimer() % 20 == 0) {
-                        efficiency = ((UnderfloorHeatingMachine) machine).getEfficiency();
-                        machine.self().getHolder().self().getPersistentData().putDouble("efficiency", efficiency);
-                    }
-                    AABB range = switch (facing) {
-                        case NORTH -> AABB.of(BoundingBox.fromCorners(pos.offset(-39, 0, -32), pos.offset(40, 16, 47)));
-                        case SOUTH -> AABB.of(BoundingBox.fromCorners(pos.offset(-40, 0, -47), pos.offset(39, 16, 32)));
-                        case WEST -> AABB.of(BoundingBox.fromCorners(pos.offset(-32, 0, -40), pos.offset(47, 16, 39)));
-                        case EAST -> AABB.of(BoundingBox.fromCorners(pos.offset(-47, 0, -39), pos.offset(32, 16, 40)));
-                        default -> throw new IllegalStateException("Unexpected value: " + facing);
-                    };
-                    UnderfloorHeatingSystemTempModifier.UNDERFLOOR_HEATING_SYSTEM_RANGE.put(range, efficiency * ((UnderfloorHeatingMachine) machine).rate / 100);
-                }
-                return true;
-            })
-            .afterWorking(machine -> {
-                var pos = machine.self().getPos();
-                var facing = machine.self().getFrontFacing();
-                AABB range = switch (facing) {
-                    case NORTH -> AABB.of(BoundingBox.fromCorners(pos.offset(-39, 0, -32), pos.offset(40, 16, 47)));
-                    case SOUTH -> AABB.of(BoundingBox.fromCorners(pos.offset(-40, 0, -47), pos.offset(39, 16, 32)));
-                    case WEST -> AABB.of(BoundingBox.fromCorners(pos.offset(-32, 0, -40), pos.offset(47, 16, 39)));
-                    case EAST -> AABB.of(BoundingBox.fromCorners(pos.offset(-47, 0, -39), pos.offset(32, 16, 40)));
-                    default -> throw new IllegalStateException("Unexpected value: " + facing);
-                };
-                UnderfloorHeatingSystemTempModifier.UNDERFLOOR_HEATING_SYSTEM_RANGE.remove(range);
-            })
-            .register();
-
-
     public static final MultiblockMachineDefinition ASTRONOMICAL_OBSERVATORY = REGISTRATE.multiblock("astronomical_observatory", AstronomicalMachine::new)
             .cnLangValue("天文台")
             .rotationState(RotationState.NON_Y_AXIS)

@@ -32,7 +32,6 @@
     "gtceu.ItemMaterialDataMixin",
     "gtceu.orevein.ClientProxyAccessor",
     "javd.PortalBlockMixin",
-    "legendarysurvival.AltitudeModifierMixin",
     "mc.MonsterMixin",
     "mc.NaturalSpawnerMixin",
     "mc.ServerChunkCacheMixin",

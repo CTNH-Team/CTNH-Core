@@ -189,13 +189,6 @@ public class CTNHRecipeTypes {
     @EN("Nuclear Energy Conversion")
     public static Lang nuclearReactor;
 
-    public static final GTRecipeType UNDERFLOOR_HEATING_SYSTEM = REGISTRATE
-            .recipeType(CTNHCore.id("underfloor_heating_system"), GTRecipeTypes.ELECTRIC)
-            .cnlang("地暖")
-            .setMaxIOSize(0, 0, 1, 1)
-            .setEUIO(IO.NONE)
-            .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW, ProgressTexture.FillDirection.LEFT_TO_RIGHT);
-
     public static final GTRecipeType ASTRONOMICAL_OBSERVATORY = REGISTRATE
             .recipeType(CTNHCore.id("astronomical_observatory"), GTRecipeTypes.ELECTRIC)
             .cnlang("天文台")

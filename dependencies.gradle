@@ -87,8 +87,6 @@ dependencies {
     modCompileOnly(variantOf(ctnh.eio) { classifier("api") })
     modImplementation(ctnh.eio)
 
-    modImplementation(ctnh.legendary)
-
     // Blood Magic
     modImplementation(ctnh.bloodmagic)
     modImplementation(ctnh.eventwrapper)

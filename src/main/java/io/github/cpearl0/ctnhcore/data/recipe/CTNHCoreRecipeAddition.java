@@ -34,7 +34,6 @@ public class CTNHCoreRecipeAddition {
         GtceuAssemblerRecipeFixes.init(provider);
 
         OreProcessingRecipes.init(provider);
-        UnderfloorHeatingSystemRecipes.init(provider);
         AstronomicalObservatoryRecipes.init(provider);
         PersonalComputerRecipes.init(provider);
         SlaughterHouseRecipes.init(provider);

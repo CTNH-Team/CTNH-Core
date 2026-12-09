@@ -1,7 +1,6 @@
 package io.github.cpearl0.ctnhcore.data.recipe;
 
 import io.github.cpearl0.ctnhcore.CTNHCore;
-import io.github.cpearl0.ctnhcore.registry.CTNHItems;
 
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
 import com.gregtechceu.gtceu.api.data.chemical.material.Material;
@@ -13,8 +12,6 @@ import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
-
-import sfiomn.legendarysurvivaloverhaul.registry.ItemRegistry;
 
 import java.util.function.Consumer;
 
@@ -78,15 +75,5 @@ public class DecorateBlockRecipes {
                     'D', ingot,
                     'A', rod);
         }
-
-        // ender_light
-        VanillaRecipeHelper.addShapedRecipe(provider, CTNHCore.id("crafttable/ender_light"),
-                CTNHItems.ENDER_LIGHT.asStack(),
-                "DDD", "ABC", "EEE",
-                'D', ItemRegistry.SUN_FERN.get(),
-                'A', ItemRegistry.GLISTERING_MELON_JUICE.get(),
-                'B', ItemRegistry.GOLDEN_APPLE_JUICE.get(),
-                'C', ItemRegistry.GOLDEN_CARROT_JUICE.get(),
-                'E', ItemRegistry.ICE_FERN.get());
     }
 }

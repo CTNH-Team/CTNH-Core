@@ -30,8 +30,6 @@ import tech.vixhentx.mcmod.ctnhlib.utils.MachineUtils;
 
 import java.util.List;
 
-import static sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil.getWorldTemperature;
-
 @Prefix("fermenting_tank_machine")
 public class FermentingTankMachine extends CoilWorkableElectricMultiblockMachine {
 
@@ -111,7 +109,7 @@ public class FermentingTankMachine extends CoilWorkableElectricMultiblockMachine
 
     protected void updateCurrentTemperature() {
         if (getOffsetTimer() % 10 == 0) {
-            Machine_Temperature = (int) getWorldTemperature(getLevel(), getPos());
+            Machine_Temperature = BioMachine.getAmbientTemperature(getLevel(), getPos());
         }
     }
 }

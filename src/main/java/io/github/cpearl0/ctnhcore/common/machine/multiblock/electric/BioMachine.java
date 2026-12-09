@@ -8,10 +8,12 @@ import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.handler.RecipeHandlerGroup;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 
 import com.ctnhlang.CN;
 import com.ctnhlang.EN;
@@ -20,8 +22,6 @@ import org.jetbrains.annotations.Nullable;
 import tech.vixhentx.mcmod.ctnhlib.langprovider.Lang;
 
 import java.util.List;
-
-import static sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil.getWorldTemperature;
 
 @Prefix("bio_machine")
 public class BioMachine extends RecipeElectricMultiblockMachine {
@@ -89,7 +89,11 @@ public class BioMachine extends RecipeElectricMultiblockMachine {
 
     protected void updateCurrentTemperature() {
         if (getOffsetTimer() % 10 == 0) {
-            machineTemperature = (int) getWorldTemperature(getLevel(), getPos());
+            machineTemperature = getAmbientTemperature(getLevel(), getPos());
         }
+    }
+
+    public static double getAmbientTemperature(Level level, BlockPos pos) {
+        return level.getBiome(pos).value().getBaseTemperature() * 35.0;
     }
 }

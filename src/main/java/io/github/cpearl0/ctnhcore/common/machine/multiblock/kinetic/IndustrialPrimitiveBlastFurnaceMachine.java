@@ -21,7 +21,6 @@ import com.ctnhlang.EN;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import sfiomn.legendarysurvivaloverhaul.api.temperature.TemperatureUtil;
 import tech.vixhentx.mcmod.ctnhlib.langprovider.Lang;
 
 import java.util.List;
@@ -96,7 +95,7 @@ public class IndustrialPrimitiveBlastFurnaceMachine extends NoEnergyMachine {
     }
 
     protected void updateCurrentTemperature() {
-        basicTemperature = (int) TemperatureUtil.getWorldTemperature(getLevel(), getPos()) + 273;
+        basicTemperature = (int) (getLevel().getBiome(getPos()).value().getBaseTemperature() * 35.0) + 273;
         if (recipeLogic.isWorking()) {
             if (getOffsetTimer() % 10 == 0) {
                 if (currentTemperature < getMaxTemperature()) {

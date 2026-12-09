@@ -14,7 +14,6 @@ import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.machine.multiblock.CleanroomType;
 import com.gregtechceu.gtceu.api.recipe.ingredient.fluid.FluidIngredient;
-import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.config.ConfigHolder;
@@ -24,11 +23,8 @@ import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
-
-import com.simibubi.create.AllBlocks;
 
 import java.util.function.Consumer;
 
@@ -51,13 +47,6 @@ public class MachinesRecipes {
     public static CraftingComponent MONITOR = CraftingComponent.of("monitor", COVER_SCREEN.asStack());
 
     public static void init(Consumer<FinishedRecipe> provider) {
-        VanillaRecipeHelper.addShapedRecipe(provider, true, "underfloor_heating_system",
-                MultiblocksA.UNDERFLOOR_HEATING_SYSTEM.asStack(),
-                "SPS", "IwI", "SPS",
-                'S', new ItemStack(AllBlocks.COPPER_SHINGLES.getStandard().get()),
-                'P', GTBlocks.CASING_BRONZE_PIPE.asStack(),
-                'I', new MaterialEntry(TagPrefix.plate, Gold));
-
         VanillaRecipeHelper.addShapedRecipe(provider, true, "ultimate_engine_intake_casing",
                 CTNHBlocks.CASING_ULTIMATE_ENGINE_INTAKE.asStack(ConfigHolder.INSTANCE.recipes.casingsPerCraft), "PhP",
                 "RFR", "PwP", 'R', new MaterialEntry(TagPrefix.rotor, GTMaterials.NaquadahAlloy), 'F',
