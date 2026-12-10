@@ -68,14 +68,15 @@ public final class VoidMiner {
                 .withItem(new ItemStack(GTMaterials.DrillingFluid.getFluid().getBucket()));
         scene.idle(170);
 
-        outline(scene, util, ITEM_INPUT, PonderPalette.FAST, 125);
-        scene.showText(125,
+        var itemInputFace = front(util, ITEM_INPUT);
+        outline(scene, util, ITEM_INPUT, PonderPalette.FAST, 155);
+        scene.showText(155,
                 "Open the Input Bus and set its Programmed Circuit to 1. The controller matches the mining recipe automatically.",
                 "打开输入总线，把编程电路设为 1。主方块会自动匹配采矿配方。")
-                .pointAt(front(util, ITEM_INPUT)).attachKeyFrame();
-        scene.showUI(ITEM_INPUT_UI).at(front(util, ITEM_INPUT)).machinePos(ITEM_INPUT).pointing(Pointing.DOWN)
-                .outlineCircuitButton().show(125);
-        scene.idle(140);
+                .pointAt(itemInputFace).attachKeyFrame();
+        scene.showUI(ITEM_INPUT_UI).at(itemInputFace).machinePos(ITEM_INPUT)
+                .outlineCircuitButton().expandCircuitTab(35).setCircuit(1, 60).show(155);
+        scene.idle(170);
 
         MachineEdits.setWorkingModel(scene, CONTROLLER, true);
         outline(scene, util, ITEM_OUTPUT, PonderPalette.OUTPUT, 125);
