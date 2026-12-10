@@ -8,6 +8,7 @@ import io.github.cpearl0.ctnhcore.client.ponder.Electric.CokeOven;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.ComputationNetwork;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.DistillationTower;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.NeutronActivator;
+import io.github.cpearl0.ctnhcore.client.ponder.Electric.VoidMiner;
 import io.github.cpearl0.ctnhcore.client.ponder.Kinetic.*;
 import io.github.cpearl0.ctnhcore.client.ponder.Misc.Drum;
 import io.github.cpearl0.ctnhcore.client.ponder.Misc.WrenchUsage;
@@ -58,6 +59,9 @@ public final class CTNHCorePonderScenes {
         helper.forComponents(GTMultiMachines.CLEANROOM.getId())
                 .addStoryBoard("cleanroom/building", Cleanroom::building, CTNHCorePonderTags.CTNHPonder)
                 .addStoryBoard("cleanroom/operation", Cleanroom::operation, CTNHCorePonderTags.CTNHPonder);
+
+        helper.forComponents(MultiblocksA.VOID_MINER.getId())
+                .addStoryBoard("void_miner", VoidMiner::common, CTNHCorePonderTags.CTNHPonder);
 
         helper.forComponents(GTMachines.CHEMICAL_REACTOR[GTValues.LV].getId())
                 .addStoryBoard("chemical_reactor_ui/common", ChemicalReactorUi::Common,

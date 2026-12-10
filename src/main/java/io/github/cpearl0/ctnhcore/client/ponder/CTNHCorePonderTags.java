@@ -72,6 +72,7 @@ public final class CTNHCorePonderTags {
                 .add(GTResearchMachines.NETWORK_SWITCH.getId())
                 .add(GTNNMultiblocks.NEUTRON_ACTIVATOR.getId())
                 .add(GTNNMultiblocks.CHEMICAL_PLANT.getId())
+                .add(MultiblocksA.VOID_MINER.getId())
                 .add(MultiblocksA.MEADOW.getId());
 
         CTNHCore.LOGGER.info("Ponder tags initialized");
