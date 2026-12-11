@@ -343,8 +343,25 @@ public class CTNHMachines {
         };
     }
 
+    public static MachineDefinition FERMENTATION_INPUT;
+    public static MachineDefinition FERMENTATION_OUTPUT;
+
     public static void init() {
         GTNNMachines.init();
+        FERMENTATION_INPUT = REGISTRATE.machine("fermentation_input", FermentationInputPartMachine::new)
+                .cnLangValue("发酵罐输入接口").langValue("Fermentation Feed Port")
+                .tier(MV).rotationState(RotationState.ALL)
+                .abilities(CTNHPartAbility.FERMENTATION_INPUT)
+                .modelProperty(IS_FORMED, false)
+                .overlayTieredHullModel(GTCEu.id("block/machine/part/dual_input_hatch"))
+                .register();
+        FERMENTATION_OUTPUT = REGISTRATE.machine("fermentation_output", FermentationOutputPartMachine::new)
+                .cnLangValue("发酵罐输出接口").langValue("Fermentation Harvest Port")
+                .tier(MV).rotationState(RotationState.ALL)
+                .abilities(CTNHPartAbility.FERMENTATION_OUTPUT)
+                .modelProperty(IS_FORMED, false)
+                .overlayTieredHullModel(GTCEu.id("block/machine/part/dual_output_hatch"))
+                .register();
 
         CATALYST_HATCH = REGISTRATE
                 .machine("catalyst_hatch", CatalystHatchPartMachine::new)

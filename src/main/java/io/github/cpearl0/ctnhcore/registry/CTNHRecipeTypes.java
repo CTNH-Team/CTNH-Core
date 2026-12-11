@@ -122,6 +122,11 @@ public class CTNHRecipeTypes {
     @EN("LP consumption/input: %.1f")
     public static Lang recipeIndustrialAltarInfo0;
 
+    @Key("ctnh.recipe.fermenting.growth_temperature")
+    @CN("生长温度：%s°C")
+    @EN("Growth temperature: %s°C")
+    public static Lang recipeFermentingGrowthTemp;
+
     @Key("ctnh.recipe.quasar_eye.info.0")
     @CN("启动消耗:%.1f")
     @EN("Activation Cost: %.1f")
@@ -239,6 +244,10 @@ public class CTNHRecipeTypes {
                 }
                 return "";
             })
+            .addDataInfo(data -> data.contains("growth_temp") ?
+                    LocalizationUtils.format(recipeFermentingGrowthTemp.key(),
+                            FormattingUtil.formatNumbers(data.getInt("growth_temp"))) :
+                    "")
             .setUiBuilder((recipe, widgetGroup) -> {
                 var temp = recipe.data.getInt("ebf_temp");
                 var items = new ArrayList<List<ItemStack>>();

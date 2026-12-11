@@ -493,13 +493,13 @@ public class MultiblocksA {
     public static Lang fermentingTankTooltip1;
 
 
-    @CN("当发酵罐温度处于§236§r至§238§r度之间时为最适生长温度，配方获得1.2倍效率，越偏离最适生长温度，配方效率越低，最低为三分之一")
-    @EN("The optimal growth temperature is between §236§r and §238§r degrees. Recipes get 1.2x efficiency at optimal temperature. The further it deviates, the lower the efficiency, down to one-third.")
+    @CN("普通发酵罐内部128 B、大型发酵罐8192 B；专用输入接口接收水、碳源、氮源、氧气、酸碱与菌种；温度与pH影响实际菌体生长。")
+    @EN("Internal culture: 128 B (standard) / 8192 B (large); dedicated feed accepts water, carbon, nitrogen, oxygen, acid/base and inoculum. Temperature and pH affect biomass growth.")
     public static Lang fermentingTankTooltip2;
 
 
-    @CN("微生物的生长符合逻辑斯蒂方程，当输入仓内液体体积为容量的一半时，§2生长效率达到两倍§r，而满仓和空仓时生长效率最低，保底为20%")
-    @EN("Microbial growth follows the logistic equation. When the liquid volume in the input tank is half of its capacity, §2growth efficiency doubles§r. Efficiency is lowest when the tank is full or empty, with a minimum of 20%.")
+    @CN("菌体浓度遵循逻辑斯蒂生长；达到8 g/L后可由无界面输出接口抽取。补水会稀释浓度，抽液同比例带走营养与菌体。")
+    @EN("Logistic biomass growth; the GUI-less harvest port unlocks at 8 g/L. Water dilutes culture; harvest removes nutrients and biomass proportionally.")
     public static Lang fermentingTankTooltip3;
 
 
@@ -601,8 +601,8 @@ public class MultiblocksA {
     public static Lang largeBottleTooltip1;
 
 
-    @CN("与大型发酵罐一起使用时，其中的液体会以§e100mb/s§r的速度消耗")
-    @EN("When used with a large fermenting tank, its liquid will be consumed at a rate of §e100mb/s§r.")
+    @CN("与大型发酵罐对应位置相连时，菌液达到阈值浓度后会自动将一半菌液转移至本瓶储存。")
+    @EN("When connected at its position on a large fermenting tank, half the broth is transferred here automatically at the harvest concentration.")
     public static Lang largeBottleTooltip2;
 
 
@@ -611,8 +611,8 @@ public class MultiblocksA {
     public static Lang largeFermentingTankTooltip0;
 
 
-    @CN("可接入附属结构，在对应位置连接上一个大发酵瓶后，可以根据发酵瓶中的液体种类提升保底效率：水(50%)，简易培养基(150%)，无菌培养基(200%)")
-    @EN("Can connect auxiliary structures. By attaching a large fermentation bottle with a specific liquid type, the minimum efficiency increases: Water (50%), Basic Medium (150%), Sterile Medium (200%).")
+    @CN("培养容量为普通发酵罐的64倍（8192 B）；接附属大发酵瓶后，菌体浓度达到8 g/L时自动将一半菌液转入瓶中，碳源、氮源与溶氧保留在罐内，补水后浓度恢复。")
+    @EN("Culture volume is 64x the standard tank (8192 B). With an attached large bottle, half the broth is transferred automatically at 8 g/L biomass; carbon, nitrogen and oxygen remain in the reactor, restoring their concentration when refilled with water.")
     public static Lang largeFermentingTankTooltip1;
 
 
@@ -1719,8 +1719,9 @@ public class MultiblocksA {
                     .where("D", Predicates.blocks(GTBlocks.CASING_STEEL_SOLID.get()))
                     .where("B", abilities(PartAbility.MUFFLER).setExactLimit(1))
                     .where("A", Predicates.blocks(GTBlocks.CASING_STEEL_SOLID.get()).setMinGlobalLimited(15)
-                            .or(Predicates.autoAbilities(definition.getRecipeTypes()))
-                            .or(abilities(PartAbility.IMPORT_FLUIDS).setExactLimit(1))
+                            .or(abilities(PartAbility.INPUT_ENERGY))
+                            .or(abilities(CTNHPartAbility.FERMENTATION_INPUT).setExactLimit(1))
+                            .or(abilities(CTNHPartAbility.FERMENTATION_OUTPUT).setExactLimit(1))
                             .or(abilities(PartAbility.MAINTENANCE).setExactLimit(1))
                     )
                     .where("G", Predicates.blocks(GTBlocks.CASING_TEMPERED_GLASS.get()))
@@ -1745,10 +1746,7 @@ public class MultiblocksA {
                     fermentingTankTooltip2.translate(),
                     fermentingTankTooltip3.translate(),
                     largeFermentingTankTooltip1.translate())
-            .recipeModifiers((machine, group, recipe) -> {
-                var failure = FermentingTankMachine.recipeModifier(machine, group, recipe);
-                return failure != null ? failure : CTNHRecipeModifiers.accurateParallel(machine, group, recipe, 8);
-            }, GTRecipeModifiers::ebfOverclock)
+            .recipeModifiers(FermentingTankMachine::recipeModifier, GTRecipeModifiers::ebfOverclock)
             .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
             .pattern(definition -> FactoryBlockPattern.start()
                     .aisle("##########AAAAAAAAAAA", "##########ABBBBBBBBBA", "##########ABBBBBBBBBA", "##########AAAAAAAAAAA", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "############AAAAAAA##", "############AABBBAA##", "############AABBBAA##", "############AABBBAA##", "############AAAAAAA##")
@@ -1771,7 +1769,9 @@ public class MultiblocksA {
                     .where("H", Predicates.blocks(CASING_TITANIUM_PIPE.get()))
                     .where("I", Predicates.blocks(CASING_TITANIUM_GEARBOX.get()))
                     .where("J", Predicates.blocks(CASING_STEEL_SOLID.get())
-                            .or(Predicates.autoAbilities(definition.getRecipeTypes()))
+                            .or(abilities(PartAbility.INPUT_ENERGY))
+                            .or(abilities(CTNHPartAbility.FERMENTATION_INPUT).setExactLimit(1))
+                            .or(abilities(CTNHPartAbility.FERMENTATION_OUTPUT).setExactLimit(1))
                             .or(abilities(PartAbility.MAINTENANCE).setExactLimit(1)))
                     .where("@", Predicates.controller(Predicates.blocks(definition.get())))
                     .build()

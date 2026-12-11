@@ -3,6 +3,7 @@ package io.github.cpearl0.ctnhcore.data.recipe;
 import io.github.cpearl0.ctnhcore.CTNHCore;
 import io.github.cpearl0.ctnhcore.data.materials.AviationFabricMaterials;
 import io.github.cpearl0.ctnhcore.data.materials.UncategorizedMaterials;
+import io.github.cpearl0.ctnhcore.data.materials.YeastRelatedMaterials;
 import io.github.cpearl0.ctnhcore.registry.CTNHBlocks;
 import io.github.cpearl0.ctnhcore.registry.CTNHItems;
 import io.github.cpearl0.ctnhcore.registry.CTNHRecipeTypes;
@@ -47,6 +48,20 @@ public class MachinesRecipes {
     public static CraftingComponent MONITOR = CraftingComponent.of("monitor", COVER_SCREEN.asStack());
 
     public static void init(Consumer<FinishedRecipe> provider) {
+        ASSEMBLER_RECIPES.recipeBuilder(CTNHCore.id("fermentation_input"))
+                .inputItems(GTMachines.DUAL_IMPORT_HATCH[MV].asStack())
+                .inputItems(ELECTRIC_PUMP_MV.asStack())
+                .inputItems(CONVEYOR_MODULE_MV.asStack())
+                .inputItems(dust, YeastRelatedMaterials.NORMAL_YEAST, 1)
+                .outputItems(FERMENTATION_INPUT.asStack())
+                .duration(200).EUt(VA[MV]).save(provider);
+        ASSEMBLER_RECIPES.recipeBuilder(CTNHCore.id("fermentation_output"))
+                .inputItems(GTMachines.DUAL_EXPORT_HATCH[MV].asStack())
+                .inputItems(ELECTRIC_PUMP_MV.asStack())
+                .inputItems(CONVEYOR_MODULE_MV.asStack())
+                .inputItems(dust, YeastRelatedMaterials.NORMAL_YEAST, 1)
+                .outputItems(FERMENTATION_OUTPUT.asStack())
+                .duration(200).EUt(VA[MV]).save(provider);
         VanillaRecipeHelper.addShapedRecipe(provider, true, "ultimate_engine_intake_casing",
                 CTNHBlocks.CASING_ULTIMATE_ENGINE_INTAKE.asStack(ConfigHolder.INSTANCE.recipes.casingsPerCraft), "PhP",
                 "RFR", "PwP", 'R', new MaterialEntry(TagPrefix.rotor, GTMaterials.NaquadahAlloy), 'F',
