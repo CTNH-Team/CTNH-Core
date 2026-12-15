@@ -29,6 +29,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
@@ -1191,6 +1192,30 @@ public class CTNHItems {
             .item("ark_of_homo", ArkOfHomoItem::new)
             .cnlang("§c鸿§e蒙§9方§a舟")
             .lang("Ark of Homo")
+            .model((ctx, prov) -> {
+                var model = prov.generated(ctx);
+                model.transforms()
+                        .transform(ItemDisplayContext.THIRD_PERSON_RIGHT_HAND)
+                        .rotation(0f, -90f, 72f)
+                        .translation(0f, 3.8f, 0f)
+                        .scale(0.82f)
+                        .end()
+                        .transform(ItemDisplayContext.THIRD_PERSON_LEFT_HAND)
+                        .rotation(0f, 90f, -72f)
+                        .translation(0f, 3.8f, 0f)
+                        .scale(0.82f)
+                        .end()
+                        .transform(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND)
+                        .rotation(0f, -90f, 38f)
+                        .translation(1.13f, 3.2f, 1.13f)
+                        .scale(0.68f)
+                        .end()
+                        .transform(ItemDisplayContext.FIRST_PERSON_LEFT_HAND)
+                        .rotation(0f, 90f, -38f)
+                        .translation(1.13f, 3.2f, 1.13f)
+                        .scale(0.68f)
+                        .end();
+            })
             .properties(p -> p.rarity(Rarity.RARE).stacksTo(1))
             .register();
     public static ItemEntry<ComponentItem> ENDER_LIGHT = REGISTRATE

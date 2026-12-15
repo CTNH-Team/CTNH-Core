@@ -1,9 +1,9 @@
 package io.github.cpearl0.ctnhcore.common.item;
 
+import io.github.cpearl0.ctnhcore.common.network.ArkOfHomoNetwork;
 import io.github.cpearl0.ctnhcore.common.network.ArkOfHomoNetwork.Action;
+import io.github.cpearl0.ctnhcore.common.network.ArkOfHomoNetwork.FxEvent;
 
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -23,8 +23,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import org.joml.Vector3f;
 
 import java.util.HashSet;
 import java.util.List;
@@ -48,8 +46,9 @@ public final class ArkOfHomoCombat {
     private static final int PROJECTILE_WEAKNESS = 20;
     private static final int RIFT_LIFETIME = 36;
     private static final double BLADE_RANGE = 16;
-    private static final DustParticleOptions PINK = new DustParticleOptions(new Vector3f(1f, 0.27f, 0.57f), 1.2f);
-    private static final DustParticleOptions CYAN = new DustParticleOptions(new Vector3f(0.27f, 0.92f, 1f), 1.1f);
+    private static final int FX_CHARGED = 4;
+    private static final int FX_HIT = 8;
+    private static final int FX_DASH = 0x100;
 
     // 按键和招式时序属于玩家，只有充能随物品保存。
     private static final Map<ServerPlayer, State> STATES = new WeakHashMap<>();
@@ -64,8 +63,13 @@ public final class ArkOfHomoCombat {
             if (state == null) return;
             state.attackHeld = false;
             if (state.blade != null) {
+                boolean snapped = false;
                 if (action == Action.RELEASE && state.hasWeapon(player) && now < state.blade.expires) {
                     snap(player, state.blade);
+                    snapped = true;
+                }
+                if (!snapped) {
+                    ArkOfHomoNetwork.sendFx(player, FxEvent.BLADE_END, state.blade.position, Vec3.ZERO, 0);
                 }
                 state.blade = null;
             }
@@ -77,7 +81,7 @@ public final class ArkOfHomoCombat {
             state = new State(player);
             STATES.put(player, state);
         } else if (!state.hasWeapon(player)) {
-            state.unbind();
+            state.unbind(player);
             state.stack = player.getMainHandItem();
         }
 
@@ -99,8 +103,9 @@ public final class ArkOfHomoCombat {
                 state.guardUntil = now + PARRY_WINDOW;
                 state.parryRewarded = false;
                 state.parriedFoe = false;
-                swingEffect(player, player.getLookAngle(), CYAN);
+                ArkOfHomoNetwork.sendFx(player, FxEvent.PARRY, player.getEyePosition(), player.getLookAngle(), 0);
                 sound(player, player.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.35f);
+                sound(player, player.getEyePosition(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.95f, 0.42f);
                 boolean hit = false;
                 for (LivingEntity target : near(player, player.getEyePosition(), 3.5)) {
                     if (inFront(player, target, 3.5, 0.6)) {
@@ -121,13 +126,18 @@ public final class ArkOfHomoCombat {
             return;
         }
         long now = player.serverLevel().getGameTime();
-        if (!state.hasWeapon(player)) state.unbind();
+        if (!state.hasWeapon(player)) state.unbind(player);
         if (state.stack != null) {
             if (state.blade != null) {
                 if (now >= state.blade.expires) {
+                    ArkOfHomoNetwork.sendFx(player, FxEvent.BLADE_END, state.blade.position, Vec3.ZERO, 0);
                     state.blade = null;
                 } else {
                     steerBlade(player, state.blade, now);
+                    if (now >= state.blade.expires) {
+                        ArkOfHomoNetwork.sendFx(player, FxEvent.BLADE_END, state.blade.position, Vec3.ZERO, 0);
+                        state.blade = null;
+                    }
                 }
             }
             if (now < state.guardUntil) guardProjectiles(player, state, now);
@@ -191,15 +201,20 @@ public final class ArkOfHomoCombat {
         state.nextStrike = now + STRIKE_INTERVAL;
         int charges = ArkOfHomoItem.getCharge(state.stack);
         ArkOfHomoItem.setCharge(state.stack, charges - 1);
-        float baseDamage = damage(player, charges > 0 ? 1.35f : 1f);
+        boolean empowered = charges > 0;
+        float baseDamage = damage(player, empowered ? 1.35f : 1f);
         Vec3 look = player.getLookAngle();
+        int swing = state.combo;
         player.swing(InteractionHand.MAIN_HAND, true);
-        if (state.combo == SWINGS) {
+        if (swing == SWINGS) {
             state.combo = 0;
             Vec3 eye = player.getEyePosition();
-            state.blade = new Blade(clip(player, eye, eye.add(look.scale(1.4))), baseDamage, now + BLADE_LIFETIME);
+            state.blade = new Blade(clip(player, eye, eye.add(look.scale(1.4))), baseDamage,
+                    now + BLADE_LIFETIME, empowered);
             wearWeapon(player, state.stack);
+            ArkOfHomoNetwork.sendFx(player, FxEvent.THROW, state.blade.position, look, empowered ? 1 : 0);
             sound(player, eye, SoundEvents.TRIDENT_THROW, 1.4f);
+            sound(player, eye, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.05f, 0.55f);
             return;
         }
 
@@ -209,8 +224,12 @@ public final class ArkOfHomoCombat {
                 hit |= target.hurt(player.damageSources().playerAttack(player), baseDamage * 0.55f);
             }
         }
-        swingEffect(player, look, (state.combo++ % 2 == 0) ? PINK : CYAN);
-        sound(player, player.position(), SoundEvents.PLAYER_ATTACK_SWEEP, charges > 0 ? 1.35f : 1.1f);
+        int flags = swing | (empowered ? FX_CHARGED : 0) | (hit ? FX_HIT : 0);
+        ArkOfHomoNetwork.sendFx(player, FxEvent.SLASH, player.getEyePosition(), look, flags);
+        state.combo = swing + 1;
+        sound(player, player.position(), SoundEvents.PLAYER_ATTACK_SWEEP, empowered ? 1.35f : 1.1f);
+        if (swing % 2 == 1) sound(player, player.position(), SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.8f, 0.52f);
+        if (empowered) sound(player, player.position(), SoundEvents.PLAYER_ATTACK_CRIT, 0.95f, 0.72f);
         if (hit) wearWeapon(player, state.stack);
     }
 
@@ -230,16 +249,15 @@ public final class ArkOfHomoCombat {
             }
         }
         blade.position = end;
-        double angle = (blade.expires - now) * 0.6;
-        Vec3 edge = new Vec3(Math.cos(angle), Math.sin(angle) * 0.4, Math.sin(angle)).scale(0.65);
-        trail(player, end.subtract(edge), end.add(edge), 5, PINK);
-        trail(player, end.subtract(edge.yRot(1.1f)), end.add(edge.yRot(1.1f)), 5, CYAN);
+        ArkOfHomoNetwork.sendFx(player, FxEvent.BLADE, end, player.getLookAngle(), blade.empowered ? 1 : 0);
     }
 
     private static void snap(ServerPlayer player, Blade blade) {
         Vec3 center = blade.position;
-        player.serverLevel().sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        ArkOfHomoNetwork.sendFx(player, FxEvent.SNAP, center, player.getLookAngle(), blade.empowered ? 1 : 0);
         sound(player, center, SoundEvents.GENERIC_EXPLODE, 1.6f);
+        sound(player, center, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.45f, 0.62f);
+        sound(player, center, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.25f, 0.48f);
         for (LivingEntity target : near(player, center, 3.5)) {
             if (visible(player, center, target.getBoundingBox().getCenter())) {
                 target.hurt(player.damageSources().playerAttack(player), blade.damage * 1.65f);
@@ -274,7 +292,7 @@ public final class ArkOfHomoCombat {
         if (WEAKENED_PROJECTILES.getOrDefault(projectile, 0L) > now) return;
         WEAKENED_PROJECTILES.put(projectile, now + PROJECTILE_WEAKNESS);
         rewardParry(player, state, now, false);
-        particle(player, CYAN, projectile.position());
+        ArkOfHomoNetwork.sendFx(player, FxEvent.BLOCK, projectile.position(), projectile.getDeltaMovement(), 0);
     }
 
     private static void rewardParry(ServerPlayer player, State state, long now, boolean foe) {
@@ -285,7 +303,11 @@ public final class ArkOfHomoCombat {
         if (!state.parryRewarded) {
             state.parryRewarded = true;
             ArkOfHomoItem.setCharge(state.stack, ArkOfHomoItem.MAX_CHARGE);
+            Vec3 center = player.position().add(0, player.getBbHeight() * 0.55, 0);
+            ArkOfHomoNetwork.sendFx(player, FxEvent.PARRY_SUCCESS, center, player.getLookAngle(), foe ? 1 : 0);
             sound(player, player.position(), SoundEvents.SHIELD_BLOCK, 1.45f);
+            sound(player, center, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.35f, 0.8f);
+            sound(player, center, SoundEvents.BEACON_POWER_SELECT, 0.9f, 0.62f);
         }
     }
 
@@ -295,9 +317,12 @@ public final class ArkOfHomoCombat {
         Vec3 look = player.getLookAngle();
         Vec3 end = clip(player, start, start.add(look.scale(8 + charges * 0.5)));
         state.rift = new Rift(start, end, damage(player, 0.75f + charges * 0.08f), now + RIFT_LIFETIME);
+        ArkOfHomoNetwork.sendFx(player, FxEvent.RIFT, start, end.subtract(start), charges | (dash ? FX_DASH : 0));
         tickRift(player, state.rift, now);
         wearWeapon(player, state.stack);
         sound(player, start, SoundEvents.ENDERMAN_TELEPORT, 0.75f);
+        sound(player, start, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.0f, 0.55f);
+        sound(player, start, SoundEvents.FIREWORK_ROCKET_TWINKLE, 1.1f, 0.45f);
         if (dash && start.distanceToSqr(end) > 1) {
             Vec3 motion = look.scale(1.8);
             player.setDeltaMovement(motion.x, Math.max(-0.45, Math.min(0.45, motion.y)), motion.z);
@@ -308,7 +333,6 @@ public final class ArkOfHomoCombat {
 
     private static void tickRift(ServerPlayer player, Rift rift, long now) {
         Vec3 end = clip(player, rift.start, rift.end);
-        trail(player, rift.start, end, 17, (now % 2 == 0) ? PINK : CYAN);
         if ((rift.expires - now) % 12 != 0) return;
         for (LivingEntity target : targetsAlong(player, rift.start, end, 1.15)) {
             target.hurt(player.damageSources().playerAttack(player), rift.damage);
@@ -382,21 +406,8 @@ public final class ArkOfHomoCombat {
         player.serverLevel().playSound(null, center.x, center.y, center.z, event, SoundSource.PLAYERS, 0.8f, pitch);
     }
 
-    private static void swingEffect(ServerPlayer player, Vec3 look, DustParticleOptions color) {
-        Vec3 origin = player.getEyePosition().add(0, -0.35, 0);
-        for (int i = -4; i <= 4; i++) {
-            particle(player, color, clip(player, origin, origin.add(look.yRot(i * 0.19f).scale(2.6))));
-        }
-    }
-
-    private static void trail(ServerPlayer player, Vec3 from, Vec3 to, int samples, DustParticleOptions color) {
-        for (int i = 0; i < samples; i++) {
-            particle(player, color, from.lerp(to, (double) i / (samples - 1)));
-        }
-    }
-
-    private static void particle(ServerPlayer player, DustParticleOptions color, Vec3 point) {
-        player.serverLevel().sendParticles(color, point.x, point.y, point.z, 1, 0, 0, 0, 0);
+    private static void sound(ServerPlayer player, Vec3 center, SoundEvent event, float volume, float pitch) {
+        player.serverLevel().playSound(null, center.x, center.y, center.z, event, SoundSource.PLAYERS, volume, pitch);
     }
 
     private static final class State {
@@ -424,7 +435,10 @@ public final class ArkOfHomoCombat {
                     canFight(player);
         }
 
-        private void unbind() {
+        private void unbind(ServerPlayer player) {
+            if (blade != null) {
+                ArkOfHomoNetwork.sendFx(player, FxEvent.BLADE_END, blade.position, Vec3.ZERO, 0);
+            }
             stack = null;
             attackHeld = false;
             combo = 0;
@@ -436,14 +450,16 @@ public final class ArkOfHomoCombat {
     private static final class Blade {
 
         private final float damage;
+        private final boolean empowered;
         private final Set<UUID> hit = new HashSet<>();
         private Vec3 position;
         private long expires;
 
-        private Blade(Vec3 position, float damage, long expires) {
+        private Blade(Vec3 position, float damage, long expires, boolean empowered) {
             this.position = position;
             this.damage = damage;
             this.expires = expires;
+            this.empowered = empowered;
         }
     }
 

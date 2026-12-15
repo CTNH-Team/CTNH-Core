@@ -1,5 +1,75 @@
 {
   "parent": "minecraft:item/generated",
+  "display": {
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -38
+      ],
+      "scale": [
+        0.68,
+        0.68,
+        0.68
+      ],
+      "translation": [
+        1.13,
+        3.2,
+        1.13
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        38
+      ],
+      "scale": [
+        0.68,
+        0.68,
+        0.68
+      ],
+      "translation": [
+        1.13,
+        3.2,
+        1.13
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -72
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ],
+      "translation": [
+        0,
+        3.8,
+        0
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        72
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ],
+      "translation": [
+        0,
+        3.8,
+        0
+      ]
+    }
+  },
   "textures": {
     "layer0": "ctnhcore:item/ark_of_homo"
   }

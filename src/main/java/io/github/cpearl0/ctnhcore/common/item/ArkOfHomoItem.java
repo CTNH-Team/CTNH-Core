@@ -2,12 +2,15 @@ package io.github.cpearl0.ctnhcore.common.item;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import com.ctnhlang.CN;
 import com.ctnhlang.EN;
@@ -17,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import tech.vixhentx.mcmod.ctnhlib.langprovider.Lang;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public class ArkOfHomoItem extends PickaxeItem {
 
@@ -97,6 +101,25 @@ public class ArkOfHomoItem extends PickaxeItem {
     }
 
     @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public boolean applyForgeHandTransform(
+                com.mojang.blaze3d.vertex.PoseStack poseStack,
+                net.minecraft.client.player.LocalPlayer player,
+                net.minecraft.world.entity.HumanoidArm arm,
+                ItemStack stack,
+                float partialTick,
+                float equipProgress,
+                float swingProgress
+            ) {
+                return io.github.cpearl0.ctnhcore.client.renderer.ArkOfHomoFxClient
+                    .applyFirstPersonBladePose(poseStack, player, arm, stack, equipProgress);
+            }
+        });
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(combo.translate().withStyle(ChatFormatting.GOLD));
@@ -121,10 +144,18 @@ public class ArkOfHomoItem extends PickaxeItem {
 
     @Override
     public int getBarColor(ItemStack stack) {
-        return getCharge(stack) > 0 ? 0x54E9DD : super.getBarColor(stack);
+        if (getCharge(stack) <= 0) return super.getBarColor(stack);
+        // The rainbow charge meter drifts like the Ark's inventory blades in the original design.
+        float hue = ((System.currentTimeMillis() % 6000L) / 6000f + getCharge(stack) * 0.045f) % 1f;
+        return Mth.hsvToRgb(hue, 0.62f, 1f) & 0xFFFFFF;
     }
 
-    static int getCharge(ItemStack stack) {
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return getCharge(stack) > 0 || super.isFoil(stack);
+    }
+
+    public static int getCharge(ItemStack stack) {
         var tag = stack.getTag();
         return tag == null ? 0 : Math.max(0, Math.min(MAX_CHARGE, tag.getInt(CHARGE_TAG)));
     }
