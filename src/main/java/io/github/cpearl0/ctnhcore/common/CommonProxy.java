@@ -4,6 +4,7 @@ import io.github.cpearl0.ctnhcore.CTNHConfig;
 import io.github.cpearl0.ctnhcore.CTNHCore;
 import io.github.cpearl0.ctnhcore.client.ponder.CTNHCorePonderPlugin;
 import io.github.cpearl0.ctnhcore.common.item.MEAdvancedTerminalItem;
+import io.github.cpearl0.ctnhcore.common.network.ArkOfHomoNetwork;
 import io.github.cpearl0.ctnhcore.common.world.CTNHChunkLoading;
 import io.github.cpearl0.ctnhcore.data.CTNHCoreDatagen;
 import io.github.cpearl0.ctnhcore.data.materials.AeCrystalScienceMaterials;
@@ -11,7 +12,6 @@ import io.github.cpearl0.ctnhcore.data.materials.AeOmniMaterials;
 import io.github.cpearl0.ctnhcore.data.recipe.RecipeRemoval;
 import io.github.cpearl0.ctnhcore.data.tags.*;
 import io.github.cpearl0.ctnhcore.data.worldgen.CTNHBiomeModifiers;
-import io.github.cpearl0.ctnhcore.integration.legendary.EnvironmentTemperatureIntegration;
 import io.github.cpearl0.ctnhcore.registry.*;
 import io.github.cpearl0.ctnhcore.registry.adventure.CTNHEnchantments;
 import io.github.cpearl0.ctnhcore.registry.jade.CTNHJadePlugin;
@@ -106,7 +106,7 @@ public class CommonProxy {
 
     @SubscribeEvent
     public void commonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(EnvironmentTemperatureIntegration::init);
+        event.enqueueWork(ArkOfHomoNetwork::register);
         // Clean up stale Forge persistent chunk tickets for ctnhcore on load
         event.enqueueWork(CTNHChunkLoading::registerValidationCallback);
         event.enqueueWork(() -> GTToolType.KNIFE.itemTags.addAll(List.of(

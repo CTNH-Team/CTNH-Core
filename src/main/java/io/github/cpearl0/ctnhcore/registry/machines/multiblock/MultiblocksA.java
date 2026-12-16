@@ -5,7 +5,6 @@ import io.github.cpearl0.ctnhcore.client.renderer.MartialMoralityEyeRender;
 import io.github.cpearl0.ctnhcore.common.block.CTNHFusionCasingType;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.LargeBottleMachine;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.SlaughterHouseMachine;
-import io.github.cpearl0.ctnhcore.common.machine.multiblock.UnderfloorHeatingMachine;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.electric.*;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.electric.rareearth.ProcessControlProfile;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.electric.rareearth.ProcessControlledCoilMultiblockMachine;
@@ -16,7 +15,6 @@ import io.github.cpearl0.ctnhcore.common.machine.multiblock.generator.Photovolta
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.kinetic.IndustrialPrimitiveBlastFurnaceMachine;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.kinetic.MeadowMachine;
 import io.github.cpearl0.ctnhcore.common.machine.multiblock.part.CTNHPartAbility;
-import io.github.cpearl0.ctnhcore.common.machine.trait.UnderfloorHeatingTrait;
 import io.github.cpearl0.ctnhcore.registry.CTNHBlocks;
 import io.github.cpearl0.ctnhcore.registry.CTNHRecipeModifiers;
 import io.github.cpearl0.ctnhcore.registry.CTNHRecipeTypes;
@@ -49,7 +47,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.WeatheringCopper;
 
 import com.ctnhlang.CN;
 import com.ctnhlang.EN;
@@ -58,8 +55,6 @@ import com.enderio.base.common.init.EIOBlocks;
 import com.mo_guang.ctpp.api.CTPPPartAbility;
 import com.mo_guang.ctpp.api.pattern.FactoryStaticBlockPattern;
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.Create;
-import com.simibubi.create.foundation.block.CopperBlockSet;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import tech.vixhentx.mcmod.ctnhlib.langprovider.Lang;
 
@@ -498,13 +493,13 @@ public class MultiblocksA {
     public static Lang fermentingTankTooltip1;
 
 
-    @CN("当发酵罐温度处于§236§r至§238§r度之间时为最适生长温度，配方获得1.2倍效率，越偏离最适生长温度，配方效率越低，最低为三分之一")
-    @EN("The optimal growth temperature is between §236§r and §238§r degrees. Recipes get 1.2x efficiency at optimal temperature. The further it deviates, the lower the efficiency, down to one-third.")
+    @CN("普通发酵罐内部128 B、大型发酵罐8192 B；专用输入接口接收水、碳源、氮源、氧气、酸碱与菌种；温度与pH影响实际菌体生长。")
+    @EN("Internal culture: 128 B (standard) / 8192 B (large); dedicated feed accepts water, carbon, nitrogen, oxygen, acid/base and inoculum. Temperature and pH affect biomass growth.")
     public static Lang fermentingTankTooltip2;
 
 
-    @CN("微生物的生长符合逻辑斯蒂方程，当输入仓内液体体积为容量的一半时，§2生长效率达到两倍§r，而满仓和空仓时生长效率最低，保底为20%")
-    @EN("Microbial growth follows the logistic equation. When the liquid volume in the input tank is half of its capacity, §2growth efficiency doubles§r. Efficiency is lowest when the tank is full or empty, with a minimum of 20%.")
+    @CN("菌体浓度遵循逻辑斯蒂生长；达到8 g/L后可由无界面输出接口抽取。补水会稀释浓度，抽液同比例带走营养与菌体。")
+    @EN("Logistic biomass growth; the GUI-less harvest port unlocks at 8 g/L. Water dilutes culture; harvest removes nutrients and biomass proportionally.")
     public static Lang fermentingTankTooltip3;
 
 
@@ -606,8 +601,8 @@ public class MultiblocksA {
     public static Lang largeBottleTooltip1;
 
 
-    @CN("与大型发酵罐一起使用时，其中的液体会以§e100mb/s§r的速度消耗")
-    @EN("When used with a large fermenting tank, its liquid will be consumed at a rate of §e100mb/s§r.")
+    @CN("与大型发酵罐对应位置相连时，菌液达到阈值浓度后会自动将一半菌液转移至本瓶储存。")
+    @EN("When connected at its position on a large fermenting tank, half the broth is transferred here automatically at the harvest concentration.")
     public static Lang largeBottleTooltip2;
 
 
@@ -616,8 +611,8 @@ public class MultiblocksA {
     public static Lang largeFermentingTankTooltip0;
 
 
-    @CN("可接入附属结构，在对应位置连接上一个大发酵瓶后，可以根据发酵瓶中的液体种类提升保底效率：水(50%)，简易培养基(150%)，无菌培养基(200%)")
-    @EN("Can connect auxiliary structures. By attaching a large fermentation bottle with a specific liquid type, the minimum efficiency increases: Water (50%), Basic Medium (150%), Sterile Medium (200%).")
+    @CN("培养容量为普通发酵罐的64倍（8192 B）；接附属大发酵瓶后，菌体浓度达到8 g/L时自动将一半菌液转入瓶中，碳源、氮源与溶氧保留在罐内，补水后浓度恢复。")
+    @EN("Culture volume is 64x the standard tank (8192 B). With an attached large bottle, half the broth is transferred automatically at 8 g/L biomass; carbon, nitrogen and oxygen remain in the reactor, restoring their concentration when refilled with water.")
     public static Lang largeFermentingTankTooltip1;
 
 
@@ -1022,27 +1017,6 @@ public class MultiblocksA {
     public static Lang sweatShopTooltip8;
 
 
-    @CN("用蒸汽温暖你的心")
-    @EN("Warm your heart with steam")
-    public static Lang underfloorHeatingSystemTooltip0;
-
-
-    @CN("地暖系统依靠蒸汽供暖，占地一个区块，能对§a周围5*5的区块§r产生供暖，供暖只会在地暖上方十格内生效")
-    @EN("The underfloor heating system uses steam for heating. Occupying one chunk, it can heat §aa 5×5 chunk area§r around it. Heating only works within 10 blocks above the system")
-    public static Lang underfloorHeatingSystemTooltip1;
-
-
-    @CN("铜砖瓦会生锈，生锈后地暖系统的供暖能力会减弱")
-    @EN("Copper brick tiles will rust over time, reducing the heating efficiency of the system when rusted")
-    public static Lang underfloorHeatingSystemTooltip2;
-
-
-    @CN("可以调节速率，以降低供暖功率并减少蒸汽消耗，最低降至25%")
-    @EN("Adjustable rate allows reducing heating power and steam consumption, with minimum setting at 25%")
-    public static Lang underfloorHeatingSystemTooltip3;
-
-
-
     @CN("在真空和受控升温条件下烧结、蒸馏稀土材料。")
     @EN("Sinters and distils rare-earth materials under vacuum and controlled heating.")
     public static Lang vacuumSinteringTowerTooltip1;
@@ -1214,12 +1188,6 @@ public class MultiblocksA {
     public static Lang gtceuSlaughterHouse;
 
 
-    @Key("gtceu.underfloor_heating_system")
-    @CN("地暖")
-    @EN("Underfloor Heating")
-    public static Lang gtceuUnderfloorHeatingSystem;
-
-
     @CN("超速离心")
     @EN("Super Centrifuge")
     public static Lang superCentrifuge;
@@ -1237,58 +1205,6 @@ public class MultiblocksA {
 
 
     public static void init(){}
-    public static final MultiblockMachineDefinition UNDERFLOOR_HEATING_SYSTEM = REGISTRATE.multiblock("underfloor_heating_system", UnderfloorHeatingMachine::new)
-            .cnLangValue("地暖")
-            .rotationState(RotationState.NON_Y_AXIS)
-            .recipeType(CTNHRecipeTypes.UNDERFLOOR_HEATING_SYSTEM)
-            .tooltips(underfloorHeatingSystemTooltip0.translate().withStyle(ChatFormatting.GRAY),
-                    underfloorHeatingSystemTooltip1.translate(),
-                    underfloorHeatingSystemTooltip2.translate(),
-                    underfloorHeatingSystemTooltip3.translate())
-            .pattern(definition -> FactoryBlockPattern.start()
-                    .aisle("AAAAAAAAAAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAABAAAAAAA")
-                    .aisle("AAAAAAAA@AAAAAAA")
-                    .where("A", Predicates.blocks(AllBlocks.COPPER_SHINGLES.getStandard().get())
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.EXPOSED, false).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.WEATHERED, false).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.OXIDIZED, false).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.EXPOSED, true).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.WEATHERED, true).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.OXIDIZED, true).get()))
-                            .or(Predicates.blocks(AllBlocks.COPPER_SHINGLES.get(CopperBlockSet.BlockVariant.INSTANCE, WeatheringCopper.WeatherState.UNAFFECTED, true).get()))
-                            .or(Predicates.autoAbilities(definition.getRecipeTypes())))
-                    .where("B", Predicates.blocks(CASING_BRONZE_PIPE.get()))
-                    .where("@", Predicates.controller(Predicates.blocks(definition.get())))
-                    .build())
-            .workableCasingModel(Create.asResource("block/copper/copper_shingles"),
-                    GTCEu.id("block/multiblock/multiblock_tank"))
-            .beforeWorking((machine, recipe) -> {
-                machine.self().getTraitOrThrow(UnderfloorHeatingTrait.class).refreshEfficiency();
-                return null;
-            })
-            .recipeModifier((machine, group, recipe) -> {
-                recipe.inputs.multiply(machine.getTraitOrThrow(UnderfloorHeatingTrait.class).getRate() / 100.0);
-                return null;
-            })
-            .onWorking(machine -> machine.self().getTraitOrThrow(UnderfloorHeatingTrait.class).emitHeat())
-            .afterWorking(machine -> machine.self().getTraitOrThrow(UnderfloorHeatingTrait.class).stopHeating())
-            .register();
-
-
     public static final MultiblockMachineDefinition ASTRONOMICAL_OBSERVATORY = REGISTRATE.multiblock("astronomical_observatory", AstronomicalMachine::new)
             .cnLangValue("天文台")
             .rotationState(RotationState.NON_Y_AXIS)
@@ -1320,7 +1236,6 @@ public class MultiblocksA {
             .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_clean_stainless_steel"),
                     GTCEu.id("block/multiblock/assembly_line"))
             .register();
-
     public static final MultiblockMachineDefinition PHOTOVOLTAIC_POWER_STATION_ENERGETIC =
             registerPhotovoltaicPowerStation("energetic", 1, CTNHBlocks.ENERGETIC_PHOTOVOLTAIC_BLOCK,
                     "充能光伏发电站");
@@ -1354,7 +1269,6 @@ public class MultiblocksA {
             default -> throw new IllegalArgumentException("Unsupported photovoltaic power station tier: " + tier);
         };
     }
-
     public static MultiblockMachineDefinition registerPhotovoltaicPowerStation(String tier, int basicRate,
                                                                                 BlockEntry<?> photovoltaicBlock,
                                                                                 String cnName) {
@@ -1795,7 +1709,7 @@ public class MultiblocksA {
             .pattern(definition -> FactoryBlockPattern.start()
                     .aisle("C   C", "C   C", "CCCCC", "H   H", "H   H", "H   H", "DAAAD")
                     .aisle("     ", " GGG ", "CGGGC", " MMM ", " GGG ", " GGG ", "AAAAA")
-                    .aisle("     ", " GGG ", "CG GC", " M M ", " G G ", " G G ", "AABAA")
+                    .aisle("     ", " GGG ", "CGOGC", " MOM ", " GOG ", " GOG ", "AABAA")
                     .aisle("     ", " GGG ", "CGGGC", " MMM ", " GGG ", " GGG ", "AAAAA")
                     .aisle("C   C", "CAKAC", "CAAAC", "H   H", "H   H", "H   H", "DAAAD")
                     .where("C", Predicates.frames(GTMaterials.Steel))
@@ -1805,12 +1719,14 @@ public class MultiblocksA {
                     .where("D", Predicates.blocks(GTBlocks.CASING_STEEL_SOLID.get()))
                     .where("B", abilities(PartAbility.MUFFLER).setExactLimit(1))
                     .where("A", Predicates.blocks(GTBlocks.CASING_STEEL_SOLID.get()).setMinGlobalLimited(15)
-                            .or(Predicates.autoAbilities(definition.getRecipeTypes()))
-                            .or(abilities(PartAbility.IMPORT_FLUIDS).setExactLimit(1))
+                            .or(abilities(PartAbility.INPUT_ENERGY))
+                            .or(abilities(CTNHPartAbility.FERMENTATION_INPUT).setExactLimit(1))
+                            .or(abilities(CTNHPartAbility.FERMENTATION_OUTPUT).setExactLimit(1))
                             .or(abilities(PartAbility.MAINTENANCE).setExactLimit(1))
                     )
                     .where("G", Predicates.blocks(GTBlocks.CASING_TEMPERED_GLASS.get()))
-                    .where(" ", Predicates.air())
+                    .where(" ", Predicates.any())
+                    .where("O", Predicates.air())
                     .build()
             )
             .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_solid_steel"), GTCEu.id("block/multiblock/implosion_compressor"))
@@ -1830,10 +1746,7 @@ public class MultiblocksA {
                     fermentingTankTooltip2.translate(),
                     fermentingTankTooltip3.translate(),
                     largeFermentingTankTooltip1.translate())
-            .recipeModifiers((machine, group, recipe) -> {
-                var failure = FermentingTankMachine.recipeModifier(machine, group, recipe);
-                return failure != null ? failure : CTNHRecipeModifiers.accurateParallel(machine, group, recipe, 8);
-            }, GTRecipeModifiers::ebfOverclock)
+            .recipeModifiers(FermentingTankMachine::recipeModifier, GTRecipeModifiers::ebfOverclock)
             .appearanceBlock(GTBlocks.CASING_STEEL_SOLID)
             .pattern(definition -> FactoryBlockPattern.start()
                     .aisle("##########AAAAAAAAAAA", "##########ABBBBBBBBBA", "##########ABBBBBBBBBA", "##########AAAAAAAAAAA", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "#####################", "############AAAAAAA##", "############AABBBAA##", "############AABBBAA##", "############AABBBAA##", "############AAAAAAA##")
@@ -1856,7 +1769,9 @@ public class MultiblocksA {
                     .where("H", Predicates.blocks(CASING_TITANIUM_PIPE.get()))
                     .where("I", Predicates.blocks(CASING_TITANIUM_GEARBOX.get()))
                     .where("J", Predicates.blocks(CASING_STEEL_SOLID.get())
-                            .or(Predicates.autoAbilities(definition.getRecipeTypes()))
+                            .or(abilities(PartAbility.INPUT_ENERGY))
+                            .or(abilities(CTNHPartAbility.FERMENTATION_INPUT).setExactLimit(1))
+                            .or(abilities(CTNHPartAbility.FERMENTATION_OUTPUT).setExactLimit(1))
                             .or(abilities(PartAbility.MAINTENANCE).setExactLimit(1)))
                     .where("@", Predicates.controller(Predicates.blocks(definition.get())))
                     .build()

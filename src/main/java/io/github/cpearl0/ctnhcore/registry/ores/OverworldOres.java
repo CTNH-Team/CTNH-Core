@@ -24,7 +24,7 @@ public class OverworldOres {
                     .weight(80)
                     .clusterSize(UniformInt.of(30, 40))
                     .density(0.25F)
-                    .discardChanceOnAirExposure(0)
+                    .discardChanceOnAirExposure(0.45f)
                     .layer(WorldGenLayers.STONE)
                     .biomes(BiomeTags.IS_OVERWORLD)
                     .heightRangeUniform(20, 60)
@@ -45,7 +45,7 @@ public class OverworldOres {
                     .weight(60)
                     .clusterSize(40)
                     .density(0.25F)
-                    .discardChanceOnAirExposure(0)
+                    .discardChanceOnAirExposure(0.3f)
                     .layer(WorldGenLayers.STONE)
                     .biomes(BiomeTags.IS_OVERWORLD)
                     .heightRangeUniform(20, 50)
@@ -67,7 +67,7 @@ public class OverworldOres {
                     .weight(30)
                     .clusterSize(UniformInt.of(30, 40))
                     .density(0.25F)
-                    .discardChanceOnAirExposure(0)
+                    .discardChanceOnAirExposure(0.3f)
                     .layer(WorldGenLayers.STONE)
                     .biomes(BiomeTags.IS_OVERWORLD)
                     .heightRangeUniform(-10, 30)
@@ -90,6 +90,7 @@ public class OverworldOres {
                     .weight(60)
                     .clusterSize(UniformInt.of(25, 30))
                     .density(0.4f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .biomes(BiomeTags.IS_OVERWORLD)
                     .heightRangeUniform(30, 70)
@@ -107,6 +108,7 @@ public class OverworldOres {
                     .weight(40)
                     .clusterSize(UniformInt.of(30, 40))
                     .density(0.25f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .heightRangeUniform(10, 80)
                     .biomes(BiomeTags.IS_OVERWORLD)
@@ -125,13 +127,19 @@ public class OverworldOres {
                     .weight(80)
                     .clusterSize(UniformInt.of(40, 50))
                     .density(1.0f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .heightRangeUniform(10, 80)
                     .biomes(BiomeTags.IS_OVERWORLD)
-                    .layeredVeinGenerator(generator -> generator
-                            .buildLayerPattern(pattern -> pattern
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Tin))
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Cassiterite).size(2, 4))))
+                    .veinedVeinGenerator(generator -> generator
+                            .oreBlock(GTMaterials.Tin, 1)
+                            .oreBlock(GTMaterials.Cassiterite, 2)
+                            .veininessThreshold(0.01f)
+                            .minRichness(0.7f)
+                            .maxRichness(1.0f)
+                            .maxRichnessThreshold(0.175f)
+                            .edgeRoundoffBegin(3)
+                            .maxEdgeRoundoff(0.1f))
                     .surfaceIndicatorGenerator(indicator -> indicator
                             .surfaceRock(GTMaterials.Cassiterite)));
 
@@ -142,6 +150,7 @@ public class OverworldOres {
                     .weight(80)
                     .clusterSize(UniformInt.of(40, 50))
                     .density(0.25f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .heightRangeUniform(10, 140)
                     .biomes(BiomeTags.IS_OVERWORLD)
@@ -158,14 +167,20 @@ public class OverworldOres {
                     .weight(50)
                     .clusterSize(UniformInt.of(40, 50))
                     .density(1.0f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .heightRangeUniform(-10, 160)
                     .biomes(BiomeTags.IS_OVERWORLD)
-                    .layeredVeinGenerator(generator -> generator
-                            .buildLayerPattern(pattern -> pattern
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Chalcopyrite).size(2, 4))
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Cassiterite).size(2, 4))
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Realgar))))
+                    .veinedVeinGenerator(generator -> generator
+                            .oreBlock(GTMaterials.Chalcopyrite, 2)
+                            .oreBlock(GTMaterials.Cassiterite, 2)
+                            .oreBlock(GTMaterials.Realgar, 1)
+                            .veininessThreshold(0.01f)
+                            .minRichness(0.7f)
+                            .maxRichness(1.0f)
+                            .maxRichnessThreshold(0.175f)
+                            .edgeRoundoffBegin(3)
+                            .maxEdgeRoundoff(0.1f))
                     .surfaceIndicatorGenerator(indicator -> indicator
                             .surfaceRock(GTMaterials.Chalcopyrite)));
 
@@ -176,13 +191,19 @@ public class OverworldOres {
                     .weight(120)
                     .clusterSize(UniformInt.of(40, 52))
                     .density(1.0f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .heightRangeUniform(-10, 60)
                     .biomes(BiomeTags.IS_OVERWORLD)
-                    .layeredVeinGenerator(generator -> generator
-                            .buildLayerPattern(pattern -> pattern
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Iron))
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Hematite).size(2, 4))))
+                    .veinedVeinGenerator(generator -> generator
+                            .oreBlock(GTMaterials.Iron, 1)
+                            .oreBlock(GTMaterials.Hematite, 2)
+                            .veininessThreshold(0.01f)
+                            .minRichness(0.7f)
+                            .maxRichness(1.0f)
+                            .maxRichnessThreshold(0.175f)
+                            .edgeRoundoffBegin(3)
+                            .maxEdgeRoundoff(0.1f))
                     .surfaceIndicatorGenerator(indicator -> indicator
                             .surfaceRock(GTMaterials.Hematite)));
 
@@ -193,6 +214,7 @@ public class OverworldOres {
                     .weight(80)
                     .clusterSize(UniformInt.of(40, 50))
                     .density(0.15f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .heightRangeUniform(10, 60)
                     .biomes(BiomeTags.IS_OVERWORLD)
@@ -210,6 +232,7 @@ public class OverworldOres {
                     .weight(50)
                     .clusterSize(UniformInt.of(30, 40))
                     .density(0.2f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .heightRangeUniform(30, 70)
                     .biomes(BiomeTags.IS_OVERWORLD)
@@ -229,6 +252,7 @@ public class OverworldOres {
                     .weight(40)
                     .clusterSize(UniformInt.of(25, 30))
                     .density(0.3f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.STONE)
                     .heightRangeUniform(30, 80)
                     .biomes(BiomeTags.IS_OVERWORLD)
@@ -245,14 +269,20 @@ public class OverworldOres {
                     .weight(80)
                     .clusterSize(UniformInt.of(40, 50))
                     .density(1.0f)
+                    .discardChanceOnAirExposure(0.45f)
                     .layer(WorldGenLayers.DEEPSLATE)
                     .heightRangeUniform(-40, 10)
                     .biomes(BiomeTags.IS_OVERWORLD)
-                    .layeredVeinGenerator(generator -> generator
-                            .buildLayerPattern(pattern -> pattern
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Copper))
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Chalcopyrite).size(2, 4))
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Pyrite))))
+                    .veinedVeinGenerator(generator -> generator
+                            .oreBlock(GTMaterials.Copper, 1)
+                            .oreBlock(GTMaterials.Chalcopyrite, 2)
+                            .oreBlock(GTMaterials.Pyrite, 1)
+                            .veininessThreshold(0.01f)
+                            .minRichness(0.7f)
+                            .maxRichness(1.0f)
+                            .maxRichnessThreshold(0.175f)
+                            .edgeRoundoffBegin(3)
+                            .maxEdgeRoundoff(0.1f))
                     .surfaceIndicatorGenerator(indicator -> indicator
                             .surfaceRock(GTMaterials.Copper)));
 
@@ -263,14 +293,15 @@ public class OverworldOres {
                     .weight(40)
                     .clusterSize(UniformInt.of(30, 40))
                     .density(0.25f)
+                    .discardChanceOnAirExposure(0.45f)
                     .layer(WorldGenLayers.DEEPSLATE)
                     .heightRangeUniform(-60, -30)
                     .biomes(BiomeTags.IS_OVERWORLD)
-                    .layeredVeinGenerator(generator -> generator
-                            .buildLayerPattern(pattern -> pattern
-                                    .layer(l -> l.weight(7).mat(GTMaterials.Graphite).size(2, 4))
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Diamond))
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Coal))))
+                    .classicVeinGenerator(generator -> generator
+                            .primary(b -> b.mat(GTMaterials.Graphite).size(4))
+                            .secondary(b -> b.mat(GTMaterials.Graphite).size(3))
+                            .between(b -> b.mat(GTMaterials.Diamond).size(3))
+                            .sporadic(b -> b.mat(GTMaterials.Coal)))
                     .surfaceIndicatorGenerator(indicator -> indicator
                             .surfaceRock(GTMaterials.Diamond)
                             .density(0.1f)
@@ -284,13 +315,13 @@ public class OverworldOres {
                     .weight(40)
                     .clusterSize(UniformInt.of(40, 50))
                     .density(0.75f)
+                    .discardChanceOnAirExposure(0.45f)
                     .layer(WorldGenLayers.DEEPSLATE)
                     .heightRangeUniform(-60, 10)
                     .biomes(BiomeTags.IS_OVERWORLD)
-                    .layeredVeinGenerator(generator -> generator
-                            .buildLayerPattern(pattern -> pattern
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Lapis).size(2, 4))
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Calcite))))
+                    .dikeVeinGenerator(generator -> generator
+                            .withBlock(GTMaterials.Lapis, 2, -60, 10)
+                            .withBlock(GTMaterials.Calcite, 1, -60, 10))
                     .surfaceIndicatorGenerator(indicator -> indicator
                             .surfaceRock(GTMaterials.Lapis)
                             .density(0.15f)
@@ -304,13 +335,13 @@ public class OverworldOres {
                     .weight(20)
                     .clusterSize(UniformInt.of(50, 60))
                     .density(0.75f)
+                    .discardChanceOnAirExposure(0.45f)
                     .layer(WorldGenLayers.DEEPSLATE)
                     .heightRangeUniform(-30, 0)
                     .biomes(BiomeTags.IS_OVERWORLD)
-                    .layeredVeinGenerator(generator -> generator
-                            .buildLayerPattern(pattern -> pattern
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Pyrolusite).size(2, 4))
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Tantalite))))
+                    .dikeVeinGenerator(generator -> generator
+                            .withBlock(GTMaterials.Pyrolusite, 2, -30, 0)
+                            .withBlock(GTMaterials.Tantalite, 1, -30, 0))
                     .surfaceIndicatorGenerator(indicator -> indicator
                             .surfaceRock(GTMaterials.Pyrolusite)
                             .density(0.15f)
@@ -323,6 +354,7 @@ public class OverworldOres {
                     .weight(20)
                     .clusterSize(UniformInt.of(30, 40))
                     .density(0.25f)
+                    .discardChanceOnAirExposure(0.25f)
                     .layer(WorldGenLayers.DEEPSLATE)
                     .heightRangeUniform(-20, 10)
                     .biomes(BiomeTags.IS_OVERWORLD)
@@ -342,6 +374,7 @@ public class OverworldOres {
                     .weight(60)
                     .clusterSize(UniformInt.of(30, 40))
                     .density(0.2f)
+                    .discardChanceOnAirExposure(0.45f)
                     .layer(WorldGenLayers.DEEPSLATE)
                     .heightRangeUniform(-60, -10)
                     .biomes(BiomeTags.IS_OVERWORLD)
@@ -360,6 +393,7 @@ public class OverworldOres {
                     .weight(60)
                     .clusterSize(UniformInt.of(25, 30))
                     .density(0.25f)
+                    .discardChanceOnAirExposure(0.45f)
                     .layer(WorldGenLayers.DEEPSLATE)
                     .heightRangeUniform(-40, 0)
                     .biomes(BiomeTags.IS_OVERWORLD)

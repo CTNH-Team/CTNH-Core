@@ -1,52 +1,51 @@
 package io.github.cpearl0.ctnhcore.common.machine.multiblock.electric;
 
+import io.github.cpearl0.ctnhcore.common.machine.fermentation.FermentationMaterials;
+import io.github.cpearl0.ctnhcore.common.machine.fermentation.FermentationState;
 import io.github.cpearl0.ctnhcore.registry.machines.multiblock.MultiblocksA;
-import io.github.cpearl0.ctnhcore.registry.material.CTNHMaterials;
 
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
-import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.MultiblockTankMachine;
 
-import net.minecraft.world.level.material.Fluids;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 import tech.vixhentx.mcmod.ctnhlib.utils.MachineUtils;
 
+/**
+ * 64x culture volume. When an attached large bottle is present, half of the broth is
+ * transferred into it as the biomass concentration crosses the harvest threshold.
+ */
 public class LargeFermentingTankMachine extends FermentingTankMachine {
 
     public LargeFermentingTankMachine(IMachineBlockEntity holder) {
         super(holder);
+        culture.capacity = FermentationState.CAPACITY * 64;
     }
 
     @Override
-    public boolean onWorking() {
-        if (getOffsetTimer() % 20 == 0) {
-            var level = getLevel();
-            var pos1 = MachineUtils.getOffset(this, -13, 0, 1);
-            if (!level.getBlockState(pos1).getBlock().equals(MultiblocksA.LARGE_BOTTLE.getBlock())) {
-                return true;
-            }
-            var machine1 = MetaMachine.getMachine(level, pos1);
-            if (machine1 instanceof MultiblockTankMachine tankMachine) {
-                var tank = tankMachine.getTank();
-                if (tank.getFluidInTank(0).getFluid().equals(Fluids.WATER) &&
-                        tank.getFluidInTank(0).getAmount() >= 100) {
-                    tank.getFluidInTank(0).setAmount(tank.getFluidInTank(0).getAmount() - 100);
-                    Lower_limit = 0.5;
-                } else if (tank.getFluidInTank(0).getFluid().equals(GTMaterials.SterileGrowthMedium.getFluid()) &&
-                        tank.getFluidInTank(0).getAmount() >= 100) {
-                            tank.getFluidInTank(0).setAmount(tank.getFluidInTank(0).getAmount() - 100);
-                            Lower_limit = 2;
-                        } else
-                    if (tank.getFluidInTank(0).getFluid().equals(CTNHMaterials.SimpleGrowthMedium.getFluid()) &&
-                            tank.getFluidInTank(0).getAmount() >= 100) {
-                                tank.getFluidInTank(0).setAmount(tank.getFluidInTank(0).getAmount() - 100);
-                                Lower_limit = 1.5;
-                            } else {
-                                Lower_limit = 0.2;
-                            }
-            }
+    protected void afterGrowth(double concentrationBefore, double concentrationAfter) {
+        if (concentrationBefore < HARVEST_CONCENTRATION && concentrationAfter >= HARVEST_CONCENTRATION) {
+            transferHalfToBottle();
         }
-        return super.onWorking();
+    }
+
+    private void transferHalfToBottle() {
+        var level = getLevel();
+        if (level == null || level.isClientSide() || culture.volume <= 0 || culture.strain < 0) return;
+        var pos = MachineUtils.getOffset(this, 13, 0, 1);
+        if (!level.getBlockState(pos).getBlock().equals(MultiblocksA.LARGE_BOTTLE.getBlock())) return;
+        if (!(MetaMachine.getMachine(level, pos) instanceof MultiblockTankMachine bottle)) return;
+        var stack = FermentationMaterials.broth(culture.strain).getFluid(culture.volume / 2);
+        int accepted = bottle.getTank().fill(stack, FluidAction.EXECUTE);
+        if (accepted <= 0) return;
+        double remaining = (culture.volume - accepted) / (double) culture.volume;
+        // Biomass, acid and buffer move with the broth; carbon, nitrogen and oxygen stay behind,
+        // doubling their concentration in the remaining liquid until refilled.
+        culture.biomass *= remaining;
+        culture.acid *= remaining;
+        culture.buffer *= remaining;
+        culture.volume -= accepted;
+        markDirty();
     }
 }

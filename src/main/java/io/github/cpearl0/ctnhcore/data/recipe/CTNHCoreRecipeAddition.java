@@ -36,7 +36,6 @@ public class CTNHCoreRecipeAddition {
         OreProcessingRecipes.init(provider);
         MoonMaterialRecipes.init(provider);
         MoonBrineChain.init(provider);
-        UnderfloorHeatingSystemRecipes.init(provider);
         AstronomicalObservatoryRecipes.init(provider);
         PersonalComputerRecipes.init(provider);
         SlaughterHouseRecipes.init(provider);
@@ -84,7 +83,6 @@ public class CTNHCoreRecipeAddition {
         PlatinumLine.init(provider);
         BrineChain.init(provider);
         FuelChain.init(provider);
-        AdAstraRecipes.init(provider);
         NaquadahLine.init(provider);
         CementChain.init(provider);
 

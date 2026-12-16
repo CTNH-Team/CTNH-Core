@@ -32,10 +32,6 @@
     "gtceu.ItemMaterialDataMixin",
     "gtceu.orevein.ClientProxyAccessor",
     "javd.PortalBlockMixin",
-    "legendarysurvival.ModCapabilitiesMixin",
-    "legendarysurvival.TemperatureCommandMixin",
-    "legendarysurvival.TemperatureItemCapabilityMixin",
-    "legendarysurvival.ThermometerItemMixin",
     "mc.MonsterMixin",
     "mc.NaturalSpawnerMixin",
     "mc.ServerChunkCacheMixin",
@@ -44,15 +40,16 @@
     "vintageimprovements.LatheMovingBlockMixin"
   ],
   "client": [
-    "ftbchunks.ColorMapLoaderMixin",
-    "legendarysurvival.ClientTemperatureEffectsMixin",
     "creatediesel.DistillationCategoryMixin",
     "emi.JemiRecipeMixin",
     "emi.JemiStackSerializerMixin",
     "eclipticseasons.BakedQuadRetexturedAndReUVMixin",
     "eclipticseasons.BakedQuadRetexturedMixin",
     "eclipticseasons.SnowyBakedModelWrapperOffsetMixin",
-    "eclipticseasons.SnowySeasonBakeModelMixin"
+    "eclipticseasons.SnowySeasonBakeModelMixin",
+    "modernfix.SimpleItemModelViewMixin",
+    "ponder.PonderUIPreviousScreenMixin",
+    "ponder.PonderUISpeederMixin"
   ],
   "mixinextras": {
     "minVersion": "0.5.0"

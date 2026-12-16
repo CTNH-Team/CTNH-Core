@@ -59,7 +59,6 @@ public class RecipeRemoval {
         SophisticatedStorageRecipes.sophisticatedStorageRemovals();
 
         // ===== 本类删除（按模组/功能分组） =====
-        adAstraRemovals();
         adExtendraRemovals();
         ae2Removals();
         ae2additionsRemovals();
@@ -86,7 +85,6 @@ public class RecipeRemoval {
         gtceuRemovals();
         hostilenetworksRemovals();
         javdRemovals();
-        legendarysurvivaloverhaulRemovals();
         mae2Removals();
         merequesterRemovals();
         minecraftRemovals();
@@ -103,13 +101,6 @@ public class RecipeRemoval {
     }
 
     // ========== 按模组/功能分组的删除方法 ==========
-
-    public static void adAstraRemovals() {
-        remove(new RemoveFilter().idRegex("ad_astra:(.*)"));
-        remove(new RemoveFilter().id("ad_astra:desh_fluid_pipe"));
-        remove(new RemoveFilter().id("ad_astra:ostrum_fluid_pipe"));
-        remove(new RemoveFilter().id("ad_astra:fluid_pipe_duct"));
-    }
 
     public static void adExtendraRemovals() {
         remove(new RemoveFilter().mod("ad_extendra").type("ad_extendra:smelting"));
@@ -337,6 +328,7 @@ public class RecipeRemoval {
     }
 
     public static void gtceuRemovals() {
+        // 移除 GTCEu 原始 ULV 机器外壳配方，替代品是 MachinesRecipes 里的 ctnhcore:shaped/crafttable/ulv_machine_hull
         remove(new RemoveFilter().id("gtceu:shaped/ulv_machine_hull"));
         remove(new RemoveFilter().id("gtceu:shaped/small_gear_andesite_alloy"));
         remove(new RemoveFilter().id("gtceu:shaped/gear_andesite_alloy"));
@@ -353,6 +345,13 @@ public class RecipeRemoval {
         remove(new RemoveFilter().id("gtceu:basic_mechanism"));
         // 移除 GTCEu 默认 LV 热力离心机工作台配方，改为 CTNH 工作台配方
         remove(new RemoveFilter().id("gtceu:shaped/lv_thermal_centrifuge"));
+
+        // 移除 GTCEu 原始硅岩溶液离心分离，改走 CTNH 的化学工厂硅岩线
+        // GT 配方 id 会带上配方类型路径（recipeType.registryName.getPath() + "/" + id）
+        remove(new RemoveFilter().id("gtceu:centrifuge/impure_enriched_naquadah_solution_separation"));
+        remove(new RemoveFilter().id("gtceu:centrifuge/acidic_enriched_naquadah_separation"));
+        remove(new RemoveFilter().id("gtceu:centrifuge/impure_naquadria_solution_separation"));
+        remove(new RemoveFilter().id("gtceu:centrifuge/acidic_naquadria_separation"));
     }
 
     public static void hostilenetworksRemovals() {
@@ -361,10 +360,6 @@ public class RecipeRemoval {
 
     public static void javdRemovals() {
         remove(new RemoveFilter().id("javd:portal_block"));
-    }
-
-    public static void legendarysurvivaloverhaulRemovals() {
-        remove(new RemoveFilter().id("legendarysurvivaloverhaul:thermometer"));
     }
 
     public static void mae2Removals() {

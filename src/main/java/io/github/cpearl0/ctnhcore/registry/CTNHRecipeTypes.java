@@ -122,6 +122,11 @@ public class CTNHRecipeTypes {
     @EN("LP consumption/input: %.1f")
     public static Lang recipeIndustrialAltarInfo0;
 
+    @Key("ctnh.recipe.fermenting.growth_temperature")
+    @CN("生长温度：%s°C")
+    @EN("Growth temperature: %s°C")
+    public static Lang recipeFermentingGrowthTemp;
+
     @Key("ctnh.recipe.quasar_eye.info.0")
     @CN("启动消耗:%.1f")
     @EN("Activation Cost: %.1f")
@@ -189,13 +194,6 @@ public class CTNHRecipeTypes {
     @EN("Nuclear Energy Conversion")
     public static Lang nuclearReactor;
 
-    public static final GTRecipeType UNDERFLOOR_HEATING_SYSTEM = REGISTRATE
-            .recipeType(CTNHCore.id("underfloor_heating_system"), GTRecipeTypes.ELECTRIC)
-            .cnlang("地暖")
-            .setMaxIOSize(0, 0, 1, 1)
-            .setEUIO(IO.NONE)
-            .setProgressBar(GuiTextures.PROGRESS_BAR_ARROW, ProgressTexture.FillDirection.LEFT_TO_RIGHT);
-
     public static final GTRecipeType ASTRONOMICAL_OBSERVATORY = REGISTRATE
             .recipeType(CTNHCore.id("astronomical_observatory"), GTRecipeTypes.ELECTRIC)
             .cnlang("天文台")
@@ -246,6 +244,10 @@ public class CTNHRecipeTypes {
                 }
                 return "";
             })
+            .addDataInfo(data -> data.contains("growth_temp") ?
+                    LocalizationUtils.format(recipeFermentingGrowthTemp.key(),
+                            FormattingUtil.formatNumbers(data.getInt("growth_temp"))) :
+                    "")
             .setUiBuilder((recipe, widgetGroup) -> {
                 var temp = recipe.data.getInt("ebf_temp");
                 var items = new ArrayList<List<ItemStack>>();

@@ -197,15 +197,6 @@ public class BioChemistryRecipes {
                 .duration(160)
                 .save(provider);
 
-        MIXER_RECIPES.recipeBuilder(CTNHCore.id("radiation_mutated_yeast"))
-                .inputItems(dust, YeastRelatedMaterials.POLLUTED_FLUORESCENCE_YEAST)
-                .inputItems(dust, GTMaterials.Mendelevium)
-                .inputFluids(GTMaterials.UraniumHexafluoride.getFluid(1000))
-                .chancedOutput(ChemicalHelper.get(dust, YeastRelatedMaterials.RADIATION_MUTATED_YEAST), 200, 50)
-                .EUt(1920)
-                .duration(300)
-                .save(provider);
-
         DIFFERENTIAL_CENTRIFUGE_RECIPES.recipeBuilder(CTNHCore.id("thermoduric_bacteria"))
                 .inputFluids(CTNHMaterials.MysteryFluid.getFluid(1000))
                 .outputItems(dust, YeastRelatedMaterials.THERMODURIC_BACTERIA)

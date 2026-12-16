@@ -1,6 +1,5 @@
 package io.github.cpearl0.ctnhcore.registry.ores;
 
-import io.github.cpearl0.ctnhcore.data.materials.AdastraMaterials;
 import io.github.cpearl0.ctnhcore.data.materials.PlatinumLineMaterials;
 import io.github.cpearl0.ctnhcore.registry.CTNHWorldgenLayers;
 import io.github.cpearl0.ctnhcore.registry.material.CTNHMaterials;
@@ -91,16 +90,16 @@ public final class MoonOres {
                                         .layer(l -> l.weight(2).mat(GTMaterials.Uvarovite).size(1, 2))
                                         .layer(l -> l.weight(1).mat(GTMaterials.Perlite).size(1, 1)))));
 
-        create("desh_vein_ad", "Moon Desh Vein", "月球戴斯矿脉",
-                vein -> vein.clusterSize(24)
-                        .density(0.3F).weight(30)
-                        .layer(CTNHWorldgenLayers.MOON).dimensions(MOON)
-                        .heightRangeUniform(5, 40)
-                        .discardChanceOnAirExposure(0)
-                        .layeredVeinGenerator(generator -> generator
-                                .buildLayerPattern(pattern -> pattern
-                                        .layer(l -> l.weight(3).mat(AdastraMaterials.Desh).size(2, 3))
-                                        .layer(l -> l.weight(1).mat(CTNHMaterials.ArcaneCrystal).size(1, 2)))));
+        // create("desh_vein_ad", "Moon Desh Vein", "月球戴斯矿脉",
+        // vein -> vein.clusterSize(24)
+        // .density(0.3F).weight(30)
+        // .layer(CTNHWorldgenLayers.MOON).dimensions(MOON)
+        // .heightRangeUniform(5, 40)
+        // .discardChanceOnAirExposure(0)
+        // .layeredVeinGenerator(generator -> generator
+        // .buildLayerPattern(pattern -> pattern
+        // .layer(l -> l.weight(3).mat(AdastraMaterials.Desh).size(2, 3))
+        // .layer(l -> l.weight(1).mat(CTNHMaterials.ArcaneCrystal).size(1, 2)))));
 
         create("monazite_vein_moon", "Moon Monazite Vein", "月球独居石矿脉",
                 vein -> vein.clusterSize(24)

@@ -16,8 +16,6 @@ import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 
-import com.ctnh.ctnhastral.common.environment.PlanetEnvironmentService;
-import com.ctnh.ctnhastral.registry.CAEnvironments;
 import com.ctnhlang.CN;
 import com.ctnhlang.EN;
 import lombok.Getter;
@@ -97,10 +95,7 @@ public class IndustrialPrimitiveBlastFurnaceMachine extends NoEnergyMachine {
     }
 
     protected void updateCurrentTemperature() {
-        if (!(getLevel() instanceof ServerLevel level)) return;
-        basicTemperature = (int) PlanetEnvironmentService.getEnvironment(level, getPos())
-                .get(CAEnvironments.TEMPERATURE)
-                .kelvin();
+        basicTemperature = (int) (getLevel().getBiome(getPos()).value().getBaseTemperature() * 35.0) + 273;
         if (recipeLogic.isWorking()) {
             if (getOffsetTimer() % 10 == 0) {
                 if (currentTemperature < getMaxTemperature()) {

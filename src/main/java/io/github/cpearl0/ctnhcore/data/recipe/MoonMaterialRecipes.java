@@ -12,8 +12,6 @@ import com.gregtechceu.gtceu.data.recipe.misc.StoneMachineRecipes;
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.level.ItemLike;
 
-import earth.terrarium.adastra.common.registry.ModItems;
-
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -29,17 +27,17 @@ public class MoonMaterialRecipes {
         // The addon hook runs before GT's RecyclingRecipes.init, on every recipe reload.
         // Keep the declarations here so the generic generators see the current material data.
         for (var entry : List.of(
-                new StoneTypeEntry.Builder("ctnhastral", "ctnhastral_moon_stone")
-                        .stone(MOON_STONE.asItem()).crackedStone(MOON_COBBLESTONE.asItem())
-                        .polishedStone(ModItems.MOON_STONE_BRICKS.get())
-                        .slab(ModItems.MOON_STONE_SLAB.get()).stair(ModItems.MOON_STONE_STAIRS.get())
-                        .chiselStone(ModItems.MOON_PILLAR.get())
-                        .material(Moonstone).registerAllMaterialInfo().build(),
-                new StoneTypeEntry.Builder("ctnhastral", "ctnhastral_moon_cobblestone")
-                        .stone(MOON_COBBLESTONE.asItem()).smeltStone(MOON_STONE.asItem())
-                        .polishedStone(ModItems.POLISHED_MOON_STONE.get())
-                        .slab(ModItems.MOON_COBBLESTONE_SLAB.get()).stair(ModItems.MOON_COBBLESTONE_STAIRS.get())
-                        .material(Moonstone).registerAllMaterialInfo().build(),
+                // new StoneTypeEntry.Builder("ctnhastral", "ctnhastral_moon_stone")
+                // .stone(MOON_STONE.asItem()).crackedStone(MOON_COBBLESTONE.asItem())
+                // .polishedStone(ModItems.MOON_STONE_BRICKS.get())
+                // .slab(ModItems.MOON_STONE_SLAB.get()).stair(ModItems.MOON_STONE_STAIRS.get())
+                // .chiselStone(ModItems.MOON_PILLAR.get())
+                // .material(Moonstone).registerAllMaterialInfo().build(),
+                // new StoneTypeEntry.Builder("ctnhastral", "ctnhastral_moon_cobblestone")
+                // .stone(MOON_COBBLESTONE.asItem()).smeltStone(MOON_STONE.asItem())
+                // .polishedStone(ModItems.POLISHED_MOON_STONE.get())
+                // .slab(ModItems.MOON_COBBLESTONE_SLAB.get()).stair(ModItems.MOON_COBBLESTONE_STAIRS.get())
+                // .material(Moonstone).registerAllMaterialInfo().build(),
                 new StoneTypeEntry.Builder("ctnhastral", "ctnhastral_moon_anorthosite")
                         .stone(MOON_ANORTHOSITE.asItem()).crackedStone(MOON_BROKEN_ANORTHOSITE.asItem())
                         .material(StonePowderMaterials.MOON_ANORTHOSITE).registerAllMaterialInfo().build(),

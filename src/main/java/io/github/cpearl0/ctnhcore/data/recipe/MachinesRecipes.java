@@ -1,9 +1,9 @@
 package io.github.cpearl0.ctnhcore.data.recipe;
 
 import io.github.cpearl0.ctnhcore.CTNHCore;
-import io.github.cpearl0.ctnhcore.data.materials.AdastraMaterials;
 import io.github.cpearl0.ctnhcore.data.materials.AviationFabricMaterials;
 import io.github.cpearl0.ctnhcore.data.materials.UncategorizedMaterials;
+import io.github.cpearl0.ctnhcore.data.materials.YeastRelatedMaterials;
 import io.github.cpearl0.ctnhcore.registry.CTNHBlocks;
 import io.github.cpearl0.ctnhcore.registry.CTNHItems;
 import io.github.cpearl0.ctnhcore.registry.CTNHRecipeTypes;
@@ -15,7 +15,6 @@ import com.gregtechceu.gtceu.api.data.chemical.material.stack.MaterialEntry;
 import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.machine.multiblock.CleanroomType;
 import com.gregtechceu.gtceu.api.recipe.ingredient.fluid.FluidIngredient;
-import com.gregtechceu.gtceu.common.data.GTBlocks;
 import com.gregtechceu.gtceu.common.data.GTMachines;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.config.ConfigHolder;
@@ -24,13 +23,9 @@ import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 
 import net.minecraft.data.recipes.FinishedRecipe;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
-
-import com.ctnh.ctnhastral.data.CATagPrefixes;
-import com.simibubi.create.AllBlocks;
 
 import java.util.function.Consumer;
 
@@ -44,7 +39,6 @@ import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.*;
 import static com.gregtechceu.gtceu.common.data.machines.GTResearchMachines.OBJECT_HOLDER;
 import static com.gregtechceu.gtceu.data.recipe.GTCraftingComponents.*;
 import static com.gregtechceu.gtceu.data.recipe.misc.MetaTileEntityLoader.registerMachineRecipe;
-import static io.github.cpearl0.ctnhcore.registry.CTNHRecipeTypes.PHOTOVOLTAIC_ASSEMBER;
 import static io.github.cpearl0.ctnhcore.registry.CTNHRecipeTypes.PHOTOVOLTAIC_GENERATOR;
 import static io.github.cpearl0.ctnhcore.registry.machines.CTNHMachines.*;
 import static twilightforest.init.TFItems.STEELEAF_INGOT;
@@ -54,22 +48,30 @@ public class MachinesRecipes {
     public static CraftingComponent MONITOR = CraftingComponent.of("monitor", COVER_SCREEN.asStack());
 
     public static void init(Consumer<FinishedRecipe> provider) {
-        VanillaRecipeHelper.addShapedRecipe(provider, true, "underfloor_heating_system",
-                MultiblocksA.UNDERFLOOR_HEATING_SYSTEM.asStack(),
-                "SPS", "IwI", "SPS",
-                'S', new ItemStack(AllBlocks.COPPER_SHINGLES.getStandard().get()),
-                'P', GTBlocks.CASING_BRONZE_PIPE.asStack(),
-                'I', new MaterialEntry(TagPrefix.plate, Gold));
-
+        ASSEMBLER_RECIPES.recipeBuilder(CTNHCore.id("fermentation_input"))
+                .inputItems(GTMachines.DUAL_IMPORT_HATCH[MV].asStack())
+                .inputItems(ELECTRIC_PUMP_MV.asStack())
+                .inputItems(CONVEYOR_MODULE_MV.asStack())
+                .inputItems(dust, YeastRelatedMaterials.NORMAL_YEAST, 1)
+                .outputItems(FERMENTATION_INPUT.asStack())
+                .duration(200).EUt(VA[MV]).save(provider);
+        ASSEMBLER_RECIPES.recipeBuilder(CTNHCore.id("fermentation_output"))
+                .inputItems(GTMachines.DUAL_EXPORT_HATCH[MV].asStack())
+                .inputItems(ELECTRIC_PUMP_MV.asStack())
+                .inputItems(CONVEYOR_MODULE_MV.asStack())
+                .inputItems(dust, YeastRelatedMaterials.NORMAL_YEAST, 1)
+                .outputItems(FERMENTATION_OUTPUT.asStack())
+                .duration(200).EUt(VA[MV]).save(provider);
         VanillaRecipeHelper.addShapedRecipe(provider, true, "ultimate_engine_intake_casing",
                 CTNHBlocks.CASING_ULTIMATE_ENGINE_INTAKE.asStack(ConfigHolder.INSTANCE.recipes.casingsPerCraft), "PhP",
                 "RFR", "PwP", 'R', new MaterialEntry(TagPrefix.rotor, GTMaterials.NaquadahAlloy), 'F',
                 CTNHBlocks.CASING_NAQUADAH_BLOCK.asStack(), 'P',
                 new MaterialEntry(TagPrefix.pipeNormalFluid, GTMaterials.NaquadahAlloy));
 
-        // 覆写 ULV 机器外壳：原版橡木木板改为木板 tag
-        VanillaRecipeHelper.addShapedRecipe(provider, false,
-                ResourceLocation.fromNamespaceAndPath("gtceu", "shaped/ulv_machine_hull"),
+        // 覆写 ULV 机器外壳：原版橡木木板改为木板 tag。
+        // VanillaRecipeHelper 自己会给 id 补 "shaped/" 前缀，所以这里只能传不带前缀的路径；
+        // 也不能沿用 gtceu 命名空间，否则会和 RecipeRemoval.gtceuRemovals() 删掉的原始 id 撞在一起。
+        VanillaRecipeHelper.addShapedRecipe(provider, false, CTNHCore.id("crafttable/ulv_machine_hull"),
                 GTMachines.HULL[ULV].asStack(),
                 "PLP", "CHC",
                 'P', ItemTags.PLANKS,
@@ -139,29 +141,31 @@ public class MachinesRecipes {
                 .outputItems(FERTILIZER, 16)
                 .save(provider);
 
-        CTNHRecipeTypes.ARC_REACTOR.recipeBuilder(CTNHCore.id("test_1"))
+        // 电弧反应堆的基准运行配方：本身没有输入输出，电弧强度在 afterWorking 里结算
+        CTNHRecipeTypes.ARC_REACTOR.recipeBuilder(CTNHCore.id("arc_reactor_arc_generation"))
                 .EUt(8192)
                 .duration(20)
                 .circuitMeta(1)
                 .save(provider);
 
-        CTNHRecipeTypes.VOID_MINER.recipeBuilder(CTNHCore.id("void"))
+        // 虚空采矿机的基准运行配方：矿物产出由 onWorking 的温度/流体逻辑结算，这里只承载 EU 与时长
+        CTNHRecipeTypes.VOID_MINER.recipeBuilder(CTNHCore.id("void_miner_base_operation"))
                 .EUt(32678 * 64)
                 .duration(20 * 100)
                 .circuitMeta(1)
                 .save(provider);
 
-        CTNHRecipeTypes.PVDRONE.recipeBuilder(CTNHCore.id("blank"))
+        // 光伏无人机的基准运行配方：扫描结果由机器逻辑写入，这里只承载基础运行参数
+        CTNHRecipeTypes.PVDRONE.recipeBuilder(CTNHCore.id("pv_drone_baseline"))
                 .duration(100)
                 .circuitMeta(1)
                 .save(provider);
 
+        // TODO: 原输出为 Desh / Calorite / Ostrum 三种行星矿石，材料随 AdastraMaterials 移除，暂以屏障占位待替代材料设计
         CTNHRecipeTypes.PVDRONE.recipeBuilder(CTNHCore.id("meteorite_capture"))
                 .duration(1000)
                 .circuitMeta(2)
-                .outputItems(CATagPrefixes.oreMoonStone, AdastraMaterials.Desh)
-                .outputItems(CATagPrefixes.oreVenusStone, AdastraMaterials.Calorite)
-                .outputItems(CATagPrefixes.oreMarsStone, AdastraMaterials.Ostrum)
+                .outputItems(Blocks.BARRIER.asItem())
                 .EUt(VA[LuV])
                 .save(provider);
 
@@ -238,17 +242,11 @@ public class MachinesRecipes {
                 .cleanroom(CleanroomType.CLEANROOM)
                 .duration(400).EUt(90).save(provider);
 
-        PHOTOVOLTAIC_GENERATOR.recipeBuilder(CTNHCore.id("test_3"))
+        // 光伏发电机的基准发电配方：EUt 会被 recipeModifier 按光照与温度重算，这里的 -1 只是占位
+        PHOTOVOLTAIC_GENERATOR.recipeBuilder(CTNHCore.id("photovoltaic_generator_sunlight"))
                 .duration(20)
                 .EUt(-1)
                 .circuitMeta(1)
-                .save(provider);
-
-        PHOTOVOLTAIC_ASSEMBER.recipeBuilder(CTNHCore.id("test_4"))
-                .duration(20)
-                // .EUt(-1)
-                .circuitMeta(1)
-                .addData("input", 32678)
                 .save(provider);
 
         ASSEMBLER_RECIPES.recipeBuilder(CTNHCore.id("drone_holder"))

@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.fluids.FluidStack;
 
+import com.mo_guang.ctpp.data.recipe.builder.create.SequencedAssemblyRecipeBuilder;
 import teamrazor.deepaether.init.DABlocks;
 import twilightforest.init.TFBlocks;
 
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.dust;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.CENTRIFUGE_RECIPES;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.MACERATOR_RECIPES;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.MIXER_RECIPES;
@@ -32,14 +34,6 @@ public class YeastRecipes {
             for (Nutrition nutrition : NUTRITIONS) {
                 registerFermenting(provider, yeast, nutrition);
             }
-
-            MIXER_RECIPES.recipeBuilder(CTNHCore.id(yeast.name() + "_yeast1"))
-                    .EUt(30)
-                    .inputItems(ChemicalHelper.get(TagPrefix.dust, yeast.dustMaterial().get()), 1)
-                    .inputFluids(GTMaterials.Water.getFluid(1000))
-                    .outputFluids(yeast.seedLiquidMaterial().get().getFluid(1000))
-                    .duration(40)
-                    .save(provider);
 
             MIXER_RECIPES.recipeBuilder(CTNHCore.id(yeast.name() + "_yeast2"))
                     .EUt(30)
@@ -54,14 +48,6 @@ public class YeastRecipes {
                     .inputFluids(yeast.liquidMaterial().get().getFluid(500))
                     .outputFluids(YeastRelatedMaterials.WASTE_NUTRITION_LIQUID.getFluid(500))
                     .outputItems(ChemicalHelper.get(TagPrefix.dust, yeast.dustMaterial().get(), 2))
-                    .duration(40)
-                    .save(provider);
-
-            MIXER_RECIPES.recipeBuilder(CTNHCore.id(yeast.name() + "_yeast4"))
-                    .EUt(30)
-                    .inputFluids(yeast.liquidMaterial().get().getFluid(500))
-                    .inputFluids(GTMaterials.Water.getFluid(1500))
-                    .outputFluids(yeast.seedLiquidMaterial().get().getFluid(2000))
                     .duration(40)
                     .save(provider);
 
@@ -89,13 +75,29 @@ public class YeastRecipes {
                 .outputItems(ChemicalHelper.get(TagPrefix.dust, YeastRelatedMaterials.NORMAL_YEAST, 2))
                 .duration(40)
                 .save(provider);
+        SequencedAssemblyRecipeBuilder.builder("polluted_yeast")
+                .input(ChemicalHelper.get(TagPrefix.dust, YeastRelatedMaterials.FLUORESCENCE_YEAST))
+                .transitional(ChemicalHelper.get(TagPrefix.dust, YeastRelatedMaterials.POLLUTED_FLUORESCENCE_YEAST))
+                .result(ChemicalHelper.get(TagPrefix.dust, YeastRelatedMaterials.POLLUTED_FLUORESCENCE_YEAST))
+                .deploying(ChemicalHelper.get(TagPrefix.dust, GTMaterials.Uranium238))
+                .filling(ChemicalHelper.get(TagPrefix.dust, YeastRelatedMaterials.FLUORESCENCE_YEAST),
+                        GTMaterials.HydrochloricAcid.getFluid(1000))
+                .save(provider);
+        MIXER_RECIPES.recipeBuilder(CTNHCore.id("radiation_mutated_yeast"))
+                .inputItems(dust, YeastRelatedMaterials.POLLUTED_FLUORESCENCE_YEAST)
+                .inputItems(dust, GTMaterials.Uranium235)
+                .inputFluids(GTMaterials.UraniumHexafluoride.getFluid(1000))
+                .chancedOutput(ChemicalHelper.get(dust, YeastRelatedMaterials.RADIATION_MUTATED_YEAST), 200, 50)
+                .EUt(1920)
+                .duration(300)
+                .save(provider);
     }
 
     private static void registerFermenting(Consumer<FinishedRecipe> provider, YeastDefinition yeast,
                                            Nutrition nutrition) {
         var recipe = FERMENTING.recipeBuilder(CTNHCore.id(yeast.name() + "_yeast0_" + nutrition.suffix()))
                 .EUt(yeast.eu())
-                .inputFluids(yeast.seedLiquidMaterial().get().getFluid(500))
+                .inputFluids(yeast.liquidMaterial().get().getFluid(500))
                 .outputFluids(yeast.liquidMaterial().get().getFluid(500))
                 .inputItems(nutrition.stack().copy())
                 .inputItems(ChemicalHelper.get(TagPrefix.dustSmall, GTMaterials.Salt));
@@ -106,6 +108,8 @@ public class YeastRecipes {
 
         recipe.blastFurnaceTemp(yeast.temperature())
                 .duration(yeast.duration())
+                .hideDuration(true)
+                .addData("growth_temp", yeast.growthTemperature())
                 .save(provider);
     }
 
@@ -115,11 +119,13 @@ public class YeastRecipes {
                                    String name,
                                    ItemStack rawMaterial,
                                    int temperature,
+                                   // Optimal culture temperature in C; mirrors
+                                   // FermentingTankMachine.optimalTemperature.
+                                   int growthTemperature,
                                    int eu,
                                    int duration,
                                    boolean requiresAmmoniumChloride,
                                    Supplier<Material> dustMaterial,
-                                   Supplier<Material> seedLiquidMaterial,
                                    Supplier<Material> liquidMaterial,
                                    Supplier<Material> extractLiquidMaterial,
                                    List<FluidStack> outputs) {}
@@ -133,11 +139,11 @@ public class YeastRecipes {
                     "normal",
                     Items.BROWN_MUSHROOM.getDefaultInstance(),
                     1000,
+                    30,
                     96,
                     100,
                     false,
                     () -> YeastRelatedMaterials.NORMAL_YEAST,
-                    () -> YeastRelatedMaterials.NORMAL_YEAST_SEED_LIQUID,
                     () -> YeastRelatedMaterials.NORMAL_YEAST_LIQUID,
                     () -> YeastRelatedMaterials.NORMAL_YEAST_EXTRACT_LIQUID,
                     List.of(
@@ -148,11 +154,11 @@ public class YeastRecipes {
                     "crimson",
                     Items.CRIMSON_FUNGUS.getDefaultInstance(),
                     1800,
+                    37,
                     480,
                     200,
                     false,
                     () -> YeastRelatedMaterials.CRIMSON_YEAST,
-                    () -> YeastRelatedMaterials.CRIMSON_YEAST_SEED_LIQUID,
                     () -> YeastRelatedMaterials.CRIMSON_YEAST_LIQUID,
                     () -> YeastRelatedMaterials.CRIMSON_YEAST_EXTRACT_LIQUID,
                     List.of(
@@ -163,11 +169,11 @@ public class YeastRecipes {
                     "warped",
                     Items.WARPED_FUNGUS.getDefaultInstance(),
                     1500,
+                    28,
                     480,
                     200,
                     false,
                     () -> YeastRelatedMaterials.WARPED_YEAST,
-                    () -> YeastRelatedMaterials.WARPED_YEAST_SEED_LIQUID,
                     () -> YeastRelatedMaterials.WARPED_YEAST_LIQUID,
                     () -> YeastRelatedMaterials.WARPED_YEAST_EXTRACT_LIQUID,
                     List.of(
@@ -178,11 +184,11 @@ public class YeastRecipes {
                     "end",
                     Items.CHORUS_FRUIT.getDefaultInstance(),
                     2200,
+                    25,
                     480,
                     200,
                     false,
                     () -> YeastRelatedMaterials.END_YEAST,
-                    () -> YeastRelatedMaterials.END_YEAST_SEED_LIQUID,
                     () -> YeastRelatedMaterials.END_YEAST_LIQUID,
                     () -> YeastRelatedMaterials.END_YEAST_EXTRACT_LIQUID,
                     List.of(
@@ -194,11 +200,11 @@ public class YeastRecipes {
                     "fluorescence",
                     TFBlocks.MUSHGLOOM.get().asItem().getDefaultInstance(),
                     2500,
+                    24,
                     480,
                     100,
                     true,
                     () -> YeastRelatedMaterials.FLUORESCENCE_YEAST,
-                    () -> YeastRelatedMaterials.FLUORESCENCE_YEAST_SEED_LIQUID,
                     () -> YeastRelatedMaterials.FLUORESCENCE_YEAST_LIQUID,
                     () -> YeastRelatedMaterials.FLUORESCENCE_YEAST_EXTRACT_LIQUID,
                     List.of(
@@ -210,11 +216,11 @@ public class YeastRecipes {
                     "light",
                     DABlocks.LIGHTCAP_MUSHROOMS.get().asItem().getDefaultInstance(),
                     3000,
+                    30,
                     1920,
                     200,
                     true,
                     () -> YeastRelatedMaterials.LIGHT_YEAST,
-                    () -> YeastRelatedMaterials.LIGHT_YEAST_SEED_LIQUID,
                     () -> YeastRelatedMaterials.LIGHT_YEAST_LIQUID,
                     () -> YeastRelatedMaterials.LIGHT_YEAST_EXTRACT_LIQUID,
                     List.of(
@@ -226,11 +232,11 @@ public class YeastRecipes {
                     "radiation_mutated",
                     null,
                     4500,
+                    35,
                     7680,
                     140,
                     false,
                     () -> YeastRelatedMaterials.RADIATION_MUTATED_YEAST,
-                    () -> YeastRelatedMaterials.RADIATION_MUTATED_YEAST_SEED_LIQUID,
                     () -> YeastRelatedMaterials.RADIATION_MUTATED_YEAST_LIQUID,
                     () -> YeastRelatedMaterials.RADIATION_MUTATED_YEAST_EXTRACT_LIQUID,
                     List.of(

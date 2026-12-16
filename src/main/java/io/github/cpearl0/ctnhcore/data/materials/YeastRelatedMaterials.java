@@ -10,32 +10,25 @@ import static io.github.cpearl0.ctnhcore.registry.CTNHRegistration.REGISTRATE;
 public class YeastRelatedMaterials {
 
     public static Material NORMAL_YEAST;
-    public static Material NORMAL_YEAST_SEED_LIQUID;
     public static Material NORMAL_YEAST_LIQUID;
     public static Material NORMAL_YEAST_EXTRACT_LIQUID;
     public static Material CRIMSON_YEAST;
-    public static Material CRIMSON_YEAST_SEED_LIQUID;
     public static Material CRIMSON_YEAST_LIQUID;
     public static Material CRIMSON_YEAST_EXTRACT_LIQUID;
     public static Material WARPED_YEAST;
-    public static Material WARPED_YEAST_SEED_LIQUID;
     public static Material WARPED_YEAST_LIQUID;
     public static Material WARPED_YEAST_EXTRACT_LIQUID;
     public static Material END_YEAST;
-    public static Material END_YEAST_SEED_LIQUID;
     public static Material END_YEAST_LIQUID;
     public static Material END_YEAST_EXTRACT_LIQUID;
     public static Material FLUORESCENCE_YEAST;
-    public static Material FLUORESCENCE_YEAST_SEED_LIQUID;
     public static Material FLUORESCENCE_YEAST_LIQUID;
     public static Material FLUORESCENCE_YEAST_EXTRACT_LIQUID;
     public static Material LIGHT_YEAST;
-    public static Material LIGHT_YEAST_SEED_LIQUID;
     public static Material LIGHT_YEAST_LIQUID;
     public static Material LIGHT_YEAST_EXTRACT_LIQUID;
     public static Material POLLUTED_FLUORESCENCE_YEAST;
     public static Material RADIATION_MUTATED_YEAST;
-    public static Material RADIATION_MUTATED_YEAST_SEED_LIQUID;
     public static Material RADIATION_MUTATED_YEAST_LIQUID;
     public static Material RADIATION_MUTATED_YEAST_EXTRACT_LIQUID;
     public static Material WASTE_NUTRITION_LIQUID;
@@ -66,12 +59,6 @@ public class YeastRelatedMaterials {
                 .color(0xE3D7B7)
                 .buildAndRegister();
 
-        NORMAL_YEAST_SEED_LIQUID = REGISTRATE.material(CTNHCore.id("normal_yeast_seed_liquid"))
-                .cnlang("酵母种子液")
-                .liquid()
-                .color(0xE3D7B7)
-                .buildAndRegister();
-
         NORMAL_YEAST_LIQUID = REGISTRATE.material(CTNHCore.id("normal_yeast_liquid"))
                 .cnlang("酵母原液")
                 .liquid()
@@ -89,12 +76,6 @@ public class YeastRelatedMaterials {
                 .dust()
                 .color(0xE58877)
                 .buildAndRegister();
-        CRIMSON_YEAST_SEED_LIQUID = REGISTRATE.material(CTNHCore.id("crimson_yeast_seed_liquid"))
-                .cnlang("绯红酵母种子液")
-                .liquid()
-                .color(0xE58877)
-                .buildAndRegister();
-
         CRIMSON_YEAST_LIQUID = REGISTRATE.material(CTNHCore.id("crimson_yeast_liquid"))
                 .cnlang("绯红酵母原液")
                 .liquid()
@@ -110,12 +91,6 @@ public class YeastRelatedMaterials {
         WARPED_YEAST = REGISTRATE.material(CTNHCore.id("warped_yeast"))
                 .cnlang("诡异酵母")
                 .dust()
-                .color(0x6ABBBA)
-                .buildAndRegister();
-
-        WARPED_YEAST_SEED_LIQUID = REGISTRATE.material(CTNHCore.id("warped_yeast_seed_liquid"))
-                .cnlang("诡异酵母种子液")
-                .liquid()
                 .color(0x6ABBBA)
                 .buildAndRegister();
 
@@ -137,12 +112,6 @@ public class YeastRelatedMaterials {
                 .color(0x8EF2EB)
                 .buildAndRegister();
 
-        END_YEAST_SEED_LIQUID = REGISTRATE.material(CTNHCore.id("end_yeast_seed_liquid"))
-                .cnlang("末地酵母种子液")
-                .liquid()
-                .color(0x8EF2EB)
-                .buildAndRegister();
-
         END_YEAST_LIQUID = REGISTRATE.material(CTNHCore.id("end_yeast_liquid"))
                 .cnlang("末地酵母原液")
                 .liquid()
@@ -161,12 +130,6 @@ public class YeastRelatedMaterials {
                 .color(0xE8F090)
                 .buildAndRegister();
 
-        FLUORESCENCE_YEAST_SEED_LIQUID = REGISTRATE.material(CTNHCore.id("fluorescence_yeast_seed_liquid"))
-                .cnlang("荧光酵母种子液")
-                .liquid()
-                .color(0xE8F090)
-                .buildAndRegister();
-
         FLUORESCENCE_YEAST_LIQUID = REGISTRATE.material(CTNHCore.id("fluorescence_yeast_liquid"))
                 .cnlang("荧光酵母原液")
                 .liquid()
@@ -182,12 +145,6 @@ public class YeastRelatedMaterials {
         LIGHT_YEAST = REGISTRATE.material(CTNHCore.id("light_yeast"))
                 .cnlang("光罩酵母")
                 .dust()
-                .color(0xC0E191)
-                .buildAndRegister();
-
-        LIGHT_YEAST_SEED_LIQUID = REGISTRATE.material(CTNHCore.id("light_yeast_seed_liquid"))
-                .cnlang("光罩酵母种子液")
-                .liquid()
                 .color(0xC0E191)
                 .buildAndRegister();
 
@@ -212,12 +169,6 @@ public class YeastRelatedMaterials {
         RADIATION_MUTATED_YEAST = REGISTRATE.material(CTNHCore.id("radiation_mutated_yeast"))
                 .cnlang("辐射突变酵母")
                 .dust()
-                .color(0x567A22)
-                .buildAndRegister();
-
-        RADIATION_MUTATED_YEAST_SEED_LIQUID = REGISTRATE.material(CTNHCore.id("radiation_mutated_yeast_seed_liquid"))
-                .cnlang("辐射突变酵母种子液")
-                .liquid()
                 .color(0x567A22)
                 .buildAndRegister();
 

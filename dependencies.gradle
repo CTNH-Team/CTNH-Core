@@ -61,10 +61,12 @@ dependencies {
     modImplementation(ctnh.arsnouveau)
 
     // ad
+    /*
     modImplementation(ctnh.resourcefullib)
     modImplementation(ctnh.resourcefulconfig)
     modImplementation(ctnh.botarium)
     modImplementation(ctnh.adastra)
+     */
 
     modImplementation(ctnh.aeroblender)
     modImplementation(ctnh.terrablender)
@@ -84,8 +86,6 @@ dependencies {
     // EnderIO
     modCompileOnly(variantOf(ctnh.eio) { classifier("api") })
     modImplementation(ctnh.eio)
-
-    modImplementation(ctnh.legendary)
 
     // Blood Magic
     modImplementation(ctnh.bloodmagic)
