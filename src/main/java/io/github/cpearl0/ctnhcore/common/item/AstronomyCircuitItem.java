@@ -16,7 +16,7 @@ public class AstronomyCircuitItem extends Item {
 
     public static final ResourceLocation[][] DIMENSIONS = new ResourceLocation[][] {
             { CTNHWorlds.THE_AETHER },
-            { CTNHWorlds.THE_AETHER, ResourceLocation.tryParse("ctnhastral:moon") },
+            { CTNHWorlds.THE_AETHER, CTNHWorlds.MOON },
     };
 
     private final int tier;

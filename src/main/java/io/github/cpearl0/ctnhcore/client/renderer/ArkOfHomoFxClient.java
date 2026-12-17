@@ -6,19 +6,18 @@ import io.github.cpearl0.ctnhcore.common.item.ArkOfHomoItem;
 import io.github.cpearl0.ctnhcore.common.network.ArkOfHomoNetwork.Fx;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -198,12 +197,11 @@ public final class ArkOfHomoFxClient {
     }
 
     public static boolean applyFirstPersonBladePose(
-        com.mojang.blaze3d.vertex.PoseStack poseStack,
-        LocalPlayer player,
-        HumanoidArm arm,
-        ItemStack stack,
-        float equipProgress
-    ) {
+                                                    com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                                    LocalPlayer player,
+                                                    HumanoidArm arm,
+                                                    ItemStack stack,
+                                                    float equipProgress) {
         if (arm != player.getMainArm() || !(stack.getItem() instanceof ArkOfHomoItem)) return false;
         BladeFx blade = activeBlade(player.getId());
         if (blade == null) return false;
