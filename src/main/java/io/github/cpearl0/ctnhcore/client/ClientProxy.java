@@ -3,6 +3,7 @@ package io.github.cpearl0.ctnhcore.client;
 import io.github.cpearl0.ctnhcore.CTNHCore;
 import io.github.cpearl0.ctnhcore.client.model.ModelDefinition;
 import io.github.cpearl0.ctnhcore.client.ponder.CTNHCorePonderPlugin;
+import io.github.cpearl0.ctnhcore.client.ponder.PonderSpeedKeys;
 import io.github.cpearl0.ctnhcore.client.renderer.ArcBlockRender;
 import io.github.cpearl0.ctnhcore.client.renderer.DynamicCasingRender;
 import io.github.cpearl0.ctnhcore.client.renderer.HyperPlasmaTurbineRender;
@@ -18,6 +19,7 @@ import com.lowdragmc.lowdraglib.client.renderer.ATESRRendererProvider;
 
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
@@ -34,6 +36,13 @@ public class ClientProxy extends CommonProxy {
         DynamicRenderManager.register(CTNHCore.id("hyper_plasma_turbine"), HyperPlasmaTurbineRender.TYPE);
         DynamicRenderManager.register(CTNHCore.id("dynamic_casing"), DynamicCasingRender.TYPE);
         DynamicRenderManager.register(CTNHCore.id("arc_generator"), ArcBlockRender.TYPE);
+    }
+
+    @SubscribeEvent
+    public void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(PonderSpeedKeys.FASTER);
+        event.register(PonderSpeedKeys.SLOWER);
+        event.register(PonderSpeedKeys.RESET);
     }
 
     @SubscribeEvent

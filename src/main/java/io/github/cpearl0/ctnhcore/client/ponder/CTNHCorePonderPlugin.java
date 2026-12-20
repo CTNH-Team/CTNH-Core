@@ -2,6 +2,8 @@ package io.github.cpearl0.ctnhcore.client.ponder;
 
 import io.github.cpearl0.ctnhcore.CTNHCore;
 
+import com.gregtechceu.gtceu.GTCEu;
+
 import net.createmod.ponder.api.registration.PonderPlugin;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.registration.PonderTagRegistrationHelper;
@@ -16,6 +18,9 @@ public class CTNHCorePonderPlugin implements PonderPlugin {
 
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+        if (GTCEu.isDataGen()) {
+            PonderSpeedKeys.registerLang();
+        }
         CTNHCorePonderScenes.register(helper);
     }
 
