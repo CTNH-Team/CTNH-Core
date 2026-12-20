@@ -1,5 +1,8 @@
 package io.github.cpearl0.ctnhcore.registry;
 
+import io.github.cpearl0.ctnhcore.registry.ores.MoonOres;
+
+import com.gregtechceu.gtceu.api.data.chemical.material.ItemMaterialData;
 import com.gregtechceu.gtceu.api.data.worldgen.IWorldGenLayer;
 import com.gregtechceu.gtceu.api.data.worldgen.WorldGeneratorUtils;
 
@@ -18,13 +21,18 @@ import static io.github.cpearl0.ctnhcore.registry.CTNHWorlds.*;
 
 public enum CTNHWorldgenLayers implements IWorldGenLayer, StringRepresentable {
 
+    MOON("ctnh_moon", new TagMatchTest(CTNHTags.MOON_ORE_REPLACEABLES), Set.of(CTNHWorlds.MOON)),
+
     TWILIGHT("twilight_forest", new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES), Set.of(TWILIGHT_FOREST)),
 
     AETHER("aether", new TagMatchTest(CTNHTags.AETHER_STONES), Set.of(THE_AETHER)),
 
     ALFHEIM("alfheim", new TagMatchTest(CTNHTags.ALFHEIM_STONES), Set.of(CTNHWorlds.ALFHEIM));
 
-    public static void init() {}
+    public static void init() {
+        // GT resolves material layers through the host state's ore prefix after testing the replacement tag.
+        ItemMaterialData.ORES_INVERSE.putAll(MoonOres.oreHosts());
+    }
 
     CTNHWorldgenLayers(String name, RuleTest target, Set<ResourceLocation> levels) {
         this.name = name;

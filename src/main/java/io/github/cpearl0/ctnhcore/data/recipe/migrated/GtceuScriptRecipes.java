@@ -32,7 +32,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import appeng.core.definitions.AEBlocks;
 import com.aetherteam.aether.block.AetherBlocks;
-import com.ctnh.ctnhastral.registry.worldgen.MoonBlocks;
 import com.enderio.base.common.init.EIOBlocks;
 import com.enderio.base.common.init.EIOFluids;
 import com.enderio.base.common.init.EIOItems;
@@ -56,6 +55,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import static com.ctnh.ctnhastral.data.CAMaterials.*;
+import static com.ctnh.ctnhastral.registry.worldgen.MoonBlocks.MOON_STONE;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.*;
 import static com.gregtechceu.gtceu.common.data.GTMaterials.*;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.*;
@@ -196,7 +196,7 @@ public class GtceuScriptRecipes {
          * .inputFluids(Glue.getFluid(72))
          * .outputItems(ModItems.SPACE_HELMET)
          * .save(provider);
-         * 
+         *
          * // 12. space_suit: ad_astra:oxygen_gear + 2x ad_astra:gas_tank + 4x heavy_plate_t1 + 2x stainless_steel_screw
          * +
          * // 4x space_fabric -> ad_astra:space_suit. EUt 120, dur 400
@@ -209,7 +209,7 @@ public class GtceuScriptRecipes {
          * .inputItems(SPACE_FABRIC.asStack(4))
          * .outputItems(ModItems.SPACE_SUIT)
          * .save(provider);
-         * 
+         *
          * // 13. space_pants: 5x heavy_plate_t1 + 3x space_fabric -> ad_astra:space_pants. circuit 2. EUt 120, dur 400
          * ASSEMBLER_RECIPES.recipeBuilder(CTNHCore.id("space_pants"))
          * .EUt(120).duration(400)
@@ -218,7 +218,7 @@ public class GtceuScriptRecipes {
          * .inputItems(SPACE_FABRIC.asStack(3))
          * .outputItems(ModItems.SPACE_PANTS)
          * .save(provider);
-         * 
+         *
          * // 14. space_boots: 4x heavy_plate_t1 + 2x space_fabric -> ad_astra:space_boots. circuit 1. EUt 120, dur 400
          * ASSEMBLER_RECIPES.recipeBuilder(CTNHCore.id("space_boots"))
          * .EUt(120).duration(400)
@@ -227,7 +227,7 @@ public class GtceuScriptRecipes {
          * .inputItems(SPACE_FABRIC.asStack(2))
          * .outputItems(ModItems.SPACE_BOOTS)
          * .save(provider);
-         * 
+         *
          */
 
         // 16. fuel_refining_factory: 12x large_chemical_reactor + 8x distillation_tower + 8x cracker + 32x
@@ -1882,7 +1882,7 @@ public class GtceuScriptRecipes {
          * .outputFluids(ExtraterrestrialAtmosphereMaterials.VENUS_AIR.getFluid(500000))
          * .EUt(122330).duration(200)
          * .save(provider);
-         * 
+         *
          * // venus_air2
          * CTNHRecipeTypes.DIMENSIONAL_GAS_COLLECTION.recipeBuilder(CTNHCore.id("venus_air2"))
          * .notConsumable(ModItems.RAW_CALORITE.get())
@@ -1890,7 +1890,7 @@ public class GtceuScriptRecipes {
          * .outputFluids(ExtraterrestrialAtmosphereMaterials.LIQUID_VENUS_AIR.getFluid(500000))
          * .EUt(490123).duration(200)
          * .save(provider);
-         * 
+         *
          */
 
         // ============== Martial Morality Eye Recipes ==============
@@ -1964,7 +1964,7 @@ public class GtceuScriptRecipes {
 
         // ore_production_3
         CTNHRecipeTypes.MARTIAL_MORALITY_EYE.recipeBuilder(CTNHCore.id("ore_production_3"))
-                .inputItems(MoonBlocks.MOON_STONE.get().asItem(), 64)
+                .inputItems(MOON_STONE.asStack(64))
                 .chancedInput(ChemicalHelper.get(block, GalliumArsenide, 4), 5500, -100)
                 .inputFluids(RocketFuel.getFluid(4000))
                 .outputFluids(NitricAcid.getFluid(1000))

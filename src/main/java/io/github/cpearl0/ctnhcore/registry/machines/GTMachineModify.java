@@ -95,21 +95,19 @@ public class GTMachineModify {
                         }));
         modifyGTAssembly();
         modifyCleanroom();
-        modifyOxygenGenerators();
+        modifyGeneratorEnvironments();
 
         PRIMITIVE_BLAST_FURNACE.setRecipeTypes(new GTRecipeType[] { GTRecipeTypes.DUMMY_RECIPES });
     }
 
-    private static void modifyOxygenGenerators() {
-        RecipeModifier oxygenRequirement = CARecipeModifiers.environmentRequirements(OxygenCondition::new);
-        appendRecipeModifier(GTMachines.COMBUSTION, oxygenRequirement);
-        appendRecipeModifier(GTMachines.GAS_TURBINE, oxygenRequirement);
-        appendRecipeModifier(GTMachines.STEAM_TURBINE, oxygenRequirement);
-        appendRecipeModifier(LARGE_COMBUSTION_ENGINE, oxygenRequirement);
-        appendRecipeModifier(EXTREME_COMBUSTION_ENGINE, oxygenRequirement);
-        appendRecipeModifier(LARGE_GAS_TURBINE, oxygenRequirement);
-        appendRecipeModifier(LARGE_STEAM_TURBINE, oxygenRequirement);
-        appendRecipeModifier(MultiblocksA.ULTIMATE_COMBUSTION_ENGINE, oxygenRequirement);
+    private static void modifyGeneratorEnvironments() {
+        RecipeModifier environmentModifier = CARecipeModifiers.environmentRequirements(OxygenCondition::new);
+        appendRecipeModifier(GTMachines.COMBUSTION, environmentModifier);
+        appendRecipeModifier(GTMachines.GAS_TURBINE, environmentModifier);
+        appendRecipeModifier(LARGE_COMBUSTION_ENGINE, environmentModifier);
+        appendRecipeModifier(EXTREME_COMBUSTION_ENGINE, environmentModifier);
+        appendRecipeModifier(LARGE_GAS_TURBINE, environmentModifier);
+        appendRecipeModifier(MultiblocksA.ULTIMATE_COMBUSTION_ENGINE, environmentModifier);
     }
 
     private static void appendRecipeModifier(MachineDefinition[] machines, RecipeModifier recipeModifier) {

@@ -53,7 +53,7 @@ public class NanoRecipes {
 
         // Nano generator: moon_cobblestone -> moon_stone_dust
         CTNHRecipeTypes.NANO_GENERATOR.recipeBuilder(CTNHCore.id("moon_cobblestone"))
-                .inputItems(MoonBlocks.MOON_COBBLESTONE.get().asItem())
+                .inputItems(MoonBlocks.MOON_COBBLESTONE.asItem())
                 .outputItems(ChemicalHelper.get(TagPrefix.dust, Moonstone), 3)
                 .EUt(-6)
                 .duration(10)
@@ -76,7 +76,7 @@ public class NanoRecipes {
          * .EUt(-16)
          * .duration(20)
          * .save(provider);
-         * 
+         *
          * // Nano generator: mercury_stone -> mercury_stone_dust
          * CTNHRecipeTypes.NANO_GENERATOR.recipeBuilder(CTNHCore.id("mercury_stone"))
          * .inputItems(ModBlocks.MERCURY_STONE.get().asItem())
@@ -84,7 +84,7 @@ public class NanoRecipes {
          * .EUt(-16)
          * .duration(20)
          * .save(provider);
-         * 
+         *
          * // Nano generator: glacio_stone -> glacio_stone_dust
          * CTNHRecipeTypes.NANO_GENERATOR.recipeBuilder(CTNHCore.id("glacio_stone"))
          * .inputItems(ModBlocks.GLACIO_STONE.get().asItem())
