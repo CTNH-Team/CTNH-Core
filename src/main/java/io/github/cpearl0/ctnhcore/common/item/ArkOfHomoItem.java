@@ -7,7 +7,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
@@ -103,18 +102,18 @@ public class ArkOfHomoItem extends PickaxeItem {
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
+
             @Override
             public boolean applyForgeHandTransform(
-                com.mojang.blaze3d.vertex.PoseStack poseStack,
-                net.minecraft.client.player.LocalPlayer player,
-                net.minecraft.world.entity.HumanoidArm arm,
-                ItemStack stack,
-                float partialTick,
-                float equipProgress,
-                float swingProgress
-            ) {
+                                                   com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                                   net.minecraft.client.player.LocalPlayer player,
+                                                   net.minecraft.world.entity.HumanoidArm arm,
+                                                   ItemStack stack,
+                                                   float partialTick,
+                                                   float equipProgress,
+                                                   float swingProgress) {
                 return io.github.cpearl0.ctnhcore.client.renderer.ArkOfHomoFxClient
-                    .applyFirstPersonBladePose(poseStack, player, arm, stack, equipProgress);
+                        .applyFirstPersonBladePose(poseStack, player, arm, stack, equipProgress);
             }
         });
     }
