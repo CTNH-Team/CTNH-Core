@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = PonderUI.class, remap = false)
+@Mixin(PonderUI.class)
 public class PonderUISpeederMixin implements PonderSpeedKeys.Controller {
 
     @Unique
@@ -45,13 +45,15 @@ public class PonderUISpeederMixin implements PonderSpeedKeys.Controller {
         ctnhcore$speedLevel = delta == 0 ? 1 : Mth.clamp(ctnhcore$speedLevel + delta, 1, CTNHCORE_MAX_SPEED_LEVEL);
     }
 
+    // Screen.tick is remapped in production, but PonderScene.tick keeps its name.
     @Inject(
-            method = "tick",
+            method = "tick()V",
             at = @At(
                      value = "INVOKE",
                      target = "Lnet/createmod/ponder/foundation/PonderScene;tick()V",
-                     ordinal = 0),
-            remap = false)
+                     ordinal = 0,
+                     remap = false),
+            require = 1)
     private void ctnhcore$speedUpActiveScene(CallbackInfo ci) {
         int extraTicks = ctnhcore$speedLevel - 1;
         if (extraTicks <= 0) {
