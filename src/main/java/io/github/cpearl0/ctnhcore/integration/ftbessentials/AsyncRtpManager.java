@@ -6,6 +6,8 @@ import io.github.cpearl0.ctnhcore.mixin.mc.ServerChunkCacheAccessor;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ChunkLevel;
@@ -19,6 +21,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -28,6 +32,7 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
 import com.ctnhlang.CN;
@@ -43,6 +48,11 @@ import dev.ftb.mods.ftbessentials.util.TeleportPos;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import tech.vixhentx.mcmod.ctnhlib.langprovider.Lang;
+import twilightforest.init.TFBlocks;
+import twilightforest.init.TFDimensionSettings;
+import twilightforest.init.custom.Restrictions;
+import twilightforest.util.LegacyLandmarkPlacements;
+import twilightforest.world.components.structures.util.LandmarkStructure;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -110,10 +120,7 @@ public final class AsyncRtpManager {
      */
     private static final long CHUNK_TIMEOUT_SECONDS = 30L;
 
-    /** Vertical window a landing spot is searched in, relative to sea level. */
-    private static final int SCAN_BELOW_SEA = 2;
-
-    private static final int SCAN_ABOVE_SEA = 120;
+    private static final boolean HAS_TWILIGHT = ModList.get().isLoaded("twilightforest");
 
     /**
      * How much of a chunk has to be water before the 3x3 fallback scan is skipped. Over open
@@ -367,7 +374,9 @@ public final class AsyncRtpManager {
      * generation - for positions that can actually host a player.
      */
     private static Candidate nextCandidate(Search search, ServerLevel level, ServerPlayer player, long deadline) {
-        int biomeY = level.getSeaLevel() >> 2;
+        int sampleY = Mth.clamp(level.getChunkSource().getGenerator().getSeaLevel(),
+                level.getMinBuildHeight(), level.getMaxBuildHeight() - 1);
+        int biomeY = sampleY >> 2;
         for (int i = 0; i < SAMPLE_BATCH && search.resamples < MAX_RESAMPLE && System.nanoTime() < deadline; i++) {
             search.resamples++;
             double distance = search.minDistance +
@@ -375,16 +384,19 @@ public final class AsyncRtpManager {
             double angle = level.random.nextDouble() * Math.PI * 2D;
             int x = Mth.floor(Math.cos(angle) * distance);
             int z = Mth.floor(Math.sin(angle) * distance);
-            BlockPos candidatePos = new BlockPos(x, level.getSeaLevel(), z);
+            BlockPos candidatePos = new BlockPos(x, sampleY, z);
             if (!level.getWorldBorder().isWithinBounds(candidatePos)) {
                 continue;
             }
             if (search.attemptedChunks.contains(ChunkPos.asLong(x >> 4, z >> 4))) {
                 continue;
             }
-            if (level.getUncachedNoiseBiome(x >> 2, biomeY, z >> 2).is(TeleportCommands.IGNORE_RTP_BIOMES)) {
+            if (isTwilight(level) && Twilight.nearLandmark(x >> 4, z >> 4)) {
+                continue;
+            }
+            if (isIgnoredBiome(player, level.getUncachedNoiseBiome(x >> 2, biomeY, z >> 2))) {
                 if (CTNHCore.LOGGER.isDebugEnabled()) {
-                    CTNHCore.LOGGER.debug("[RTP] {}: sample [{}, {}] rejected: biome in ignore tag",
+                    CTNHCore.LOGGER.debug("[RTP] {}: sample [{}, {}] rejected: ignored or locked biome",
                             search.playerId, x, z);
                 }
                 continue;
@@ -474,16 +486,16 @@ public final class AsyncRtpManager {
         private void start() {
             search.markDispatched();
             started = System.nanoTime();
-            try {
-                // 只给派生 future 设置超时，不修改原版 holder 的共享 future。
-                future = cache.ctnhcore$getChunkFutureMainThread(pos.x, pos.z, status, true)
-                        .thenApply(result -> result.left().orElse(null))
-                        .orTimeout(CHUNK_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                        .whenComplete((chunk, error) -> completed = System.nanoTime());
-            } catch (RuntimeException error) {
-                completed = System.nanoTime();
-                future = CompletableFuture.failedFuture(error);
-            }
+            // 只给派生 future 设置超时，不修改原版 holder 的共享 future。
+            future = cache.ctnhcore$getChunkFutureMainThread(pos.x, pos.z, status, true)
+                    .thenApply(result -> result.left().orElse(null))
+                    .orTimeout(CHUNK_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .whenComplete((chunk, error) -> {
+                        completed = System.nanoTime();
+                        if (error != null) {
+                            CTNHCore.LOGGER.error("[RTP] Failed loading {} to {}", pos, status, error);
+                        }
+                    });
         }
 
         private boolean ready() {
@@ -502,12 +514,7 @@ public final class AsyncRtpManager {
                             search.playerId, pos, (started - queued) / 1_000_000, (completed - started) / 1_000_000,
                             (System.nanoTime() - completed) / 1_000_000);
                 }
-                ChunkAccess chunk = null;
-                if (future.isCompletedExceptionally()) {
-                    CTNHCore.LOGGER.warn("[RTP] Failed or timed out loading {} to {}", pos, status);
-                } else {
-                    chunk = future.getNow(null);
-                }
+                ChunkAccess chunk = future.isCompletedExceptionally() ? null : future.getNow(null);
                 if (status == SCAN_STATUS && chunk != null) {
                     search.scanned++;
                     long sample = completed - started;
@@ -564,6 +571,10 @@ public final class AsyncRtpManager {
         }
 
         BlockPos candidatePos = candidate.pos;
+        if (isTwilight(level) && Twilight.hasLandmark(chunk)) {
+            search.rejected++;
+            return;
+        }
 
         // 高度图只提供候选地表，实际方块和净空仍需验证。
         ScanBand band = scanBand(level);
@@ -595,7 +606,7 @@ public final class AsyncRtpManager {
                 // neighbour-chunk load bounded by not starting a second one.
                 requestFallbackArea(search, candidate, chunk);
             }
-        } else if (isIgnoredBiome(chunk, groundPos)) {
+        } else if (isIgnoredBiome(player, chunk, groundPos)) {
             search.rejected++;
             // The sampler probe runs on raw climate noise at sea level, which can disagree with the
             // biome that actually reaches the surface here (a beach edge, a ravine exposing a cave
@@ -627,16 +638,53 @@ public final class AsyncRtpManager {
      * corners through the climate sampler and fall back to the noise source - roughly an order of
      * magnitude more work for the same answer once the chunk is in hand.
      */
-    private static boolean isIgnoredBiome(ChunkAccess chunk, BlockPos pos) {
-        return chunk.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2)
-                .is(TeleportCommands.IGNORE_RTP_BIOMES);
+    private static boolean isIgnoredBiome(ServerPlayer player, ChunkAccess chunk, BlockPos pos) {
+        return isIgnoredBiome(player, chunk.getNoiseBiome(pos.getX() >> 2, (pos.getY() + 1) >> 2, pos.getZ() >> 2));
     }
 
-    /** Vertical band a landing spot is searched in: just below sea level up to the terrain ceiling. */
+    private static boolean isIgnoredBiome(ServerPlayer player, Holder<Biome> biome) {
+        return biome.is(TeleportCommands.IGNORE_RTP_BIOMES) ||
+                (isTwilight(player.level()) && !Twilight.unlocked(player, biome));
+    }
+
+    private static boolean isTwilight(Level level) {
+        return HAS_TWILIGHT && Twilight.matches(level);
+    }
+
+    /** 可选依赖隔离。进度只决定群系是否开放，不允许直接传入已解锁的副本。 */
+    private static final class Twilight {
+
+        private static boolean matches(Level level) {
+            return level.dimension().location().equals(TFDimensionSettings.TWILIGHT_LEVEL_STEM.location());
+        }
+
+        private static boolean unlocked(ServerPlayer player, Holder<Biome> biome) {
+            return Restrictions.isBiomeSafeFor(biome.value(), player);
+        }
+
+        /** 仅按区块坐标计算，避免调用会加载地标起始区块的定位接口。 */
+        private static boolean nearLandmark(int chunkX, int chunkZ) {
+            BlockPos center = LegacyLandmarkPlacements.getNearestCenterXZ(chunkX, chunkZ);
+            return Math.abs(chunkX - (center.getX() >> 4)) <= 2 && Math.abs(chunkZ - (center.getZ() >> 4)) <= 2;
+        }
+
+        private static boolean hasLandmark(ChunkAccess chunk) {
+            return chunk.getAllReferences().keySet().stream().anyMatch(LandmarkStructure.class::isInstance) ||
+                    chunk.getAllStarts().keySet().stream().anyMatch(LandmarkStructure.class::isInstance);
+        }
+
+        private static boolean unsafeFloor(BlockState state) {
+            return state.is(TFBlocks.FLUFFY_CLOUD.get()) || state.is(TFBlocks.WISPY_CLOUD.get()) ||
+                    state.is(TFBlocks.RAINY_CLOUD.get()) || state.is(TFBlocks.SNOWY_CLOUD.get()) ||
+                    state.is(TFBlocks.TOWERWOOD.get()) || state.is(TFBlocks.ENCASED_TOWERWOOD.get()) ||
+                    state.is(TFBlocks.CRACKED_TOWERWOOD.get()) || state.is(TFBlocks.MOSSY_TOWERWOOD.get()) ||
+                    state.is(TFBlocks.INFESTED_TOWERWOOD.get());
+        }
+    }
+
+    /** 按维度建筑高度检查地表，预留三格净空。 */
     private static ScanBand scanBand(ServerLevel level) {
-        int minY = level.getSeaLevel() - SCAN_BELOW_SEA;
-        int maxY = Math.min(level.getMaxBuildHeight() - 4, level.getSeaLevel() + SCAN_ABOVE_SEA);
-        return new ScanBand(minY, maxY);
+        return new ScanBand(level.getMinBuildHeight(), level.getMaxBuildHeight() - 4);
     }
 
     /** 只检查去除树叶后的最高地表。地表不可用时换列，绝不穿过山体寻找下一层。 */
@@ -646,7 +694,7 @@ public final class AsyncRtpManager {
             return null;
         }
         int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        if (y < band.minY() || y > band.maxY() || !isLandable(chunk.getBlockState(cursor.set(x, y, z))) ||
+        if (y < band.minY() || y > band.maxY() || !isLandable(chunk, cursor.set(x, y, z)) ||
                 !hasRoomAbove(chunk, x, y, z, cursor)) {
             return null;
         }
@@ -710,9 +758,12 @@ public final class AsyncRtpManager {
     }
 
     /** A block the player can stand on. Leaves are excluded: they are solid but not a intended floor. */
-    private static boolean isLandable(BlockState state) {
+    private static boolean isLandable(ChunkAccess chunk, BlockPos pos) {
+        BlockState state = chunk.getBlockState(pos);
         return state.blocksMotion() && state.getFluidState().isEmpty() && !state.is(BlockTags.LEAVES) &&
-                !state.is(TeleportCommands.IGNORE_RTP_BLOCKS);
+                !state.is(BlockTags.FENCES) && !state.is(BlockTags.WALLS) && !state.is(BlockTags.FENCE_GATES) &&
+                !state.is(Blocks.POINTED_DRIPSTONE) && !state.is(TeleportCommands.IGNORE_RTP_BLOCKS) &&
+                state.isFaceSturdy(chunk, pos, Direction.UP) && !(HAS_TWILIGHT && Twilight.unsafeFloor(state));
     }
 
     /** Air-like: no collision and no fluid, so a player hitbox fits without swimming or suffocating. */
@@ -749,7 +800,7 @@ public final class AsyncRtpManager {
 
         ScanBand band = scanBand(level);
         ChunkPos center = new ChunkPos(candidate.pos);
-        BlockPos centerSpot = scanChunk(level, candidateChunk, center.x, center.z, band);
+        BlockPos centerSpot = scanChunk(player, level, candidateChunk, center.x, center.z, band);
         if (centerSpot != null) {
             prepareLanding(search, level, centerSpot, candidate.attempt);
             return;
@@ -761,6 +812,11 @@ public final class AsyncRtpManager {
             for (int dz = -1; dz <= 1; dz++) {
                 ChunkPos pos = new ChunkPos(center.x + dx, center.z + dz);
                 if (search.attemptedChunks.contains(pos.toLong()) || !level.getWorldBorder().isWithinBounds(pos)) {
+                    continue;
+                }
+                if (isTwilight(level) && (Twilight.nearLandmark(pos.x, pos.z) ||
+                        !Twilight.unlocked(player, level.getUncachedNoiseBiome((pos.x << 2) + 2,
+                                candidate.pos.getY() >> 2, (pos.z << 2) + 2)))) {
                     continue;
                 }
                 if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
@@ -802,7 +858,8 @@ public final class AsyncRtpManager {
                 cancel(search);
                 return;
             }
-            BlockPos spot = delivered && chunk != null ? scanChunk(level, chunk, neighborPos.x, neighborPos.z, band) :
+            BlockPos spot = delivered && chunk != null ?
+                    scanChunk(player, level, chunk, neighborPos.x, neighborPos.z, band) :
                     null;
             if (spot != null) {
                 if (CTNHCore.LOGGER.isDebugEnabled()) {
@@ -828,7 +885,11 @@ public final class AsyncRtpManager {
      * Scans a whole chunk column by column for a landing spot. Every column is bounded by its own
      * heightmaps, so water columns and empty sky cost two lookups instead of a full vertical walk.
      */
-    private static BlockPos scanChunk(ServerLevel level, ChunkAccess chunk, int chunkX, int chunkZ, ScanBand band) {
+    private static BlockPos scanChunk(ServerPlayer player, ServerLevel level, ChunkAccess chunk, int chunkX, int chunkZ,
+                                      ScanBand band) {
+        if (isTwilight(level) && Twilight.hasLandmark(chunk)) {
+            return null;
+        }
         int baseX = chunkX << 4;
         int baseZ = chunkZ << 4;
         boolean useHeightmaps = hasWaterTop(chunk);
@@ -836,7 +897,8 @@ public final class AsyncRtpManager {
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 BlockPos spot = scanColumn(chunk, baseX + dx, baseZ + dz, band, useHeightmaps, cursor);
-                if (spot != null && level.getWorldBorder().isWithinBounds(spot) && !isIgnoredBiome(chunk, spot)) {
+                if (spot != null && level.getWorldBorder().isWithinBounds(spot) &&
+                        !isIgnoredBiome(player, chunk, spot)) {
                     return spot;
                 }
             }
@@ -855,7 +917,9 @@ public final class AsyncRtpManager {
             if (currentLevel(search, player) != level) {
                 cancel(search);
             } else if (!delivered || !level.getWorldBorder().isWithinBounds(ground) ||
-                    isIgnoredBiome(chunk, ground) || !isLandable(chunk.getBlockState(ground)) ||
+                    isIgnoredBiome(player, chunk, ground) || !isLandable(chunk, ground) ||
+                    (isTwilight(level) && (Twilight.hasLandmark(chunk) ||
+                            isIgnoredBiome(player, level.getBiome(ground.above())))) ||
                     !isExposedSurface(chunk, ground) ||
                     !hasRoomAbove(chunk, ground.getX(), ground.getY(), ground.getZ(), new BlockPos.MutableBlockPos())) {
                         search.retryLanding(ground, delivered);
