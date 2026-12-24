@@ -232,11 +232,11 @@ public class CTNHConfig {
         // 字段名即 lang 键名（config.ctnhcore.option.<字段名>），加 rtp 前缀避免与其它组重名
         @Configurable
         @Configurable.Comment({
-                "How many candidate chunks a single /rtp search keeps generating at the same time",
-                "Higher shortens the wait but piles more chunk generation into the same server tick",
-                "Default: 2" })
+                "Maximum concurrent chunk requests per /rtp search, including fallback",
+                "Starts with up to 2 requests and can expand after 10 ticks under low load",
+                "Default: 4" })
         @Configurable.Range(min = 1, max = 8)
-        public int rtpWindowSize = 2;
+        public int rtpWindowSize = 4;
         @Configurable
         @Configurable.Comment({
                 "Global cap on concurrent chunk requests across every player using /rtp",

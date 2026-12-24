@@ -8,7 +8,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.DistanceManager;
 import net.minecraft.server.level.ServerChunkCache;
@@ -24,6 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -33,7 +33,6 @@ import net.minecraftforge.fml.common.Mod;
 import com.ctnhlang.CN;
 import com.ctnhlang.EN;
 import com.ctnhlang.Key;
-import com.mojang.datafixers.util.Either;
 import dev.architectury.event.EventResult;
 import dev.ftb.mods.ftbessentials.FTBEssentialsEvents;
 import dev.ftb.mods.ftbessentials.command.TeleportCommands;
@@ -41,9 +40,6 @@ import dev.ftb.mods.ftbessentials.config.FTBEConfig;
 import dev.ftb.mods.ftbessentials.util.DimensionFilter;
 import dev.ftb.mods.ftbessentials.util.FTBEPlayerData;
 import dev.ftb.mods.ftbessentials.util.TeleportPos;
-import it.unimi.dsi.fastutil.longs.Long2IntMap;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import tech.vixhentx.mcmod.ctnhlib.langprovider.Lang;
@@ -57,7 +53,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 @Mod.EventBusSubscriber(modid = CTNHCore.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class AsyncRtpManager {
@@ -95,7 +90,7 @@ public final class AsyncRtpManager {
      * statuses above it ({@code LIGHT} light propagation, {@code SPAWN} original mob spawning) do
      * not change blocks and are the expensive tail of a full generation, so rejected candidates -
      * which are the vast majority - never pay for them. An accepted candidate is promoted to FULL
-     * by the player's own chunk loading when the teleport happens.
+     * asynchronously before teleporting.
      */
     private static final ChunkStatus SCAN_STATUS = ChunkStatus.FEATURES;
 
@@ -129,11 +124,16 @@ public final class AsyncRtpManager {
 
     private static final Map<UUID, Search> SEARCHES = new HashMap<>();
 
-    /** Searches currently blocked by {@link #maxGlobalInFlight()}; woken by releaseGlobalSlots(). */
+    /** 按玩家轮转，每轮只发一个请求。 */
     private static final Set<Search> WAITING = new LinkedHashSet<>();
-
-    /** Mutated/read only on the server thread (all chunk callbacks re-enter via server.execute). */
-    private static int globalInFlight;
+    private static final List<Request> REQUESTS = new ArrayList<>();
+    private static final int MAX_DISPATCH = 4;
+    private static final int SAMPLE_BATCH = 8;
+    private static final long TICK_BUDGET_NS = 2_000_000L;
+    private static final int EXPAND_AFTER_TICKS = 10;
+    private static long averageLoadNanos;
+    private static int loadLimit = Integer.MAX_VALUE;
+    private static int recoveryTicks;
 
     /**
      * Ticket level used to keep a candidate chunk alive (generated to {@link #SCAN_STATUS}, but
@@ -154,11 +154,7 @@ public final class AsyncRtpManager {
      */
     private static final TicketType<UUID> RTP_TICKET = TicketType.create("ctnhcore:rtp", UUID::compareTo);
 
-    /**
-     * Self-expiring ticket (10 s) put on the landing chunk right before teleporting. The chunk is
-     * only at {@link #SCAN_STATUS} when the search finishes; without this the teleport's own
-     * synchronous load could find it already unloaded and regenerate it from scratch.
-     */
+    /** FULL 就绪后交接给短期票据，覆盖传送到玩家区块加载接管之间的间隔。 */
     private static final TicketType<Unit> RTP_KEEP_TICKET = TicketType.create("ctnhcore:rtp_keep", ($1, $2) -> 0, 200);
 
     private AsyncRtpManager() {}
@@ -176,8 +172,98 @@ public final class AsyncRtpManager {
 
     /** Global concurrency cap; fallback neighbour requests count against it too. */
     private static int maxGlobalInFlight() {
+        return Math.min(configuredCap(), loadLimit);
+    }
+
+    private static int configuredCap() {
         CTNHConfig config = CTNHConfig.INSTANCE;
         return config == null ? 4 : Math.max(1, config.rtp.rtpMaxGlobalInFlight);
+    }
+
+    /** 只在服务端 tick 末尾执行；预算在工作单元之间检查，不中断原版调用。 */
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        updateLoadLimit(event.getServer());
+        if (SEARCHES.isEmpty() && REQUESTS.isEmpty()) {
+            return;
+        }
+        long deadline = System.nanoTime() + TICK_BUDGET_NS;
+        for (int i = 0; i < REQUESTS.size() && System.nanoTime() < deadline;) {
+            Request request = REQUESTS.get(i);
+            if (request.ready()) {
+                REQUESTS.remove(i);
+                request.deliver();
+            } else {
+                i++;
+            }
+        }
+        // FULL 接替已返回的候选，优先于下一轮采样。降档只压缩新增搜索，不阻塞交接。
+        int running = 0;
+        for (Request request : REQUESTS) {
+            if (request.future != null) {
+                running++;
+            }
+        }
+        int started = 0;
+        for (Request request : REQUESTS) {
+            if (request.status != ChunkStatus.FULL || running >= configuredCap() ||
+                    started >= MAX_DISPATCH || System.nanoTime() >= deadline) {
+                break;
+            }
+            if (request.future == null && request.active()) {
+                request.start();
+                running++;
+                started++;
+            }
+        }
+        int cap = maxGlobalInFlight();
+        if (REQUESTS.size() < cap && System.nanoTime() < deadline) {
+            for (Search search : SEARCHES.values()) {
+                if (search.canDispatch()) {
+                    WAITING.add(search);
+                }
+            }
+        }
+        int batches = 0;
+        while (!WAITING.isEmpty() && REQUESTS.size() < cap &&
+                batches < MAX_DISPATCH && System.nanoTime() < deadline) {
+            Search search = WAITING.iterator().next();
+            WAITING.remove(search);
+            if (search.canDispatch()) {
+                batches++;
+                fillWindow(search, deadline);
+                if (search.canDispatch()) {
+                    WAITING.add(search);
+                }
+            }
+        }
+        // 先登记整批票据，首个缺失的 holder 触发距离更新时可一并处理同维度的请求。
+        int allowance = Math.min(cap - running, MAX_DISPATCH - started);
+        for (int i = 0; i < REQUESTS.size() && allowance > 0 && System.nanoTime() < deadline; i++) {
+            Request request = REQUESTS.get(i);
+            if (request.status == SCAN_STATUS && request.future == null && request.active()) {
+                request.start();
+                allowance--;
+            }
+        }
+    }
+
+    /** 高负载时只限制后续派发，已开始的区块生成自然收尾。 */
+    private static void updateLoadLimit(MinecraftServer server) {
+        float mspt = server.getAverageTickTime();
+        int target = mspt >= 45 ? 1 : mspt >= 35 ? 2 : Integer.MAX_VALUE;
+        if (target <= loadLimit) {
+            loadLimit = target;
+            recoveryTicks = 0;
+        } else if (mspt >= (loadLimit == 1 ? 35 : 25)) {
+            recoveryTicks = 0;
+        } else if (++recoveryTicks >= 20) {
+            loadLimit = loadLimit == 1 ? 2 : Integer.MAX_VALUE;
+            recoveryTicks = 0;
+        }
     }
 
     /** Fallback neighbour concurrency. */
@@ -227,7 +313,7 @@ public final class AsyncRtpManager {
                     FTBEConfig.RTP_MAX_DISTANCE.get());
             SEARCHES.put(playerId, search);
             player.sendSystemMessage(rtpLooking.translate());
-            fillWindow(search);
+            WAITING.add(search);
             return 1;
         }).orElse(0);
     }
@@ -238,7 +324,7 @@ public final class AsyncRtpManager {
      * candidate is rejected, the next one has already been generating in the background,
      * so failures no longer cost a full serial chunk-generation round-trip.
      */
-    private static void fillWindow(Search search) {
+    private static void fillWindow(Search search, long deadline) {
         ServerPlayer player = currentPlayer(search);
         ServerLevel level = currentLevel(search, player);
         if (level == null) {
@@ -246,34 +332,27 @@ public final class AsyncRtpManager {
             return;
         }
         if (search.fallbackActive) {
-            return; // fallback scan owns the search until it finishes; it re-fills the window
+            dispatchFallbackNeighbor(search, level, search.fallbackBand);
+            return;
         }
 
-        int globalCap = maxGlobalInFlight();
-        while (search.inFlight < search.windowSize() && search.nextAttempt < search.maxTries) {
-            if (globalInFlight >= globalCap) {
-                WAITING.add(search);
+        if (search.nextAttempt < search.maxTries) {
+            Candidate candidate = nextCandidate(search, level, player, deadline);
+            if (SEARCHES.get(search.playerId) != search) {
                 return;
             }
-
-            Candidate candidate = nextCandidate(search, level, player);
-            if (candidate == null) {
-                // Could not sample a fresh chunk (resample guard hit): treat as exhausted.
+            if (candidate != null) {
+                search.resamples = 0;
+                search.nextAttempt++;
+                search.inFlight++;
+                ChunkPos chunkPos = new ChunkPos(candidate.pos);
+                search.attemptedChunks.add(ChunkPos.asLong(chunkPos.x, chunkPos.z));
+                requestChunk(search, level, chunkPos, SCAN_STATUS,
+                        (chunk, delivered) -> onCandidateComplete(search, candidate, chunk, delivered));
+            } else if (search.resamples >= MAX_RESAMPLE) {
                 search.nextAttempt = search.maxTries;
-                break;
             }
-
-            search.nextAttempt++;
-            search.inFlight++;
-            ChunkPos chunkPos = new ChunkPos(candidate.pos);
-            search.attemptedChunks.add(ChunkPos.asLong(chunkPos.x, chunkPos.z));
-            // The global slot is taken and released inside requestChunk, so the fallback scan
-            // (which also goes through it) is held to the same cap.
-            requestChunk(search, level, chunkPos,
-                    (chunk, delivered) -> onCandidateComplete(search, candidate, chunk, delivered));
-        }
-
-        if (search.inFlight == 0 && search.nextAttempt >= search.maxTries) {
+        } else if (search.inFlight == 0) {
             fail(search);
         }
     }
@@ -282,14 +361,15 @@ public final class AsyncRtpManager {
      * Samples a fresh candidate, skipping chunks already attempted, world-border rejects and
      * candidates in a biome the pack has excluded from /rtp.
      * <p>
-     * The biome test runs here, before any chunk is requested, because it is free:
+     * The biome test runs here before any chunk is requested:
      * {@code getUncachedNoiseBiome} is a pure climate-noise lookup and never loads a chunk.
      * Rejecting ocean/river positions up front is what keeps the expensive path - a real
      * generation - for positions that can actually host a player.
      */
-    private static Candidate nextCandidate(Search search, ServerLevel level, ServerPlayer player) {
+    private static Candidate nextCandidate(Search search, ServerLevel level, ServerPlayer player, long deadline) {
         int biomeY = level.getSeaLevel() >> 2;
-        for (int i = 0; i < MAX_RESAMPLE; i++) {
+        for (int i = 0; i < SAMPLE_BATCH && search.resamples < MAX_RESAMPLE && System.nanoTime() < deadline; i++) {
+            search.resamples++;
             double distance = search.minDistance +
                     level.random.nextDouble() * (search.maxDistance - search.minDistance);
             double angle = level.random.nextDouble() * Math.PI * 2D;
@@ -329,122 +409,138 @@ public final class AsyncRtpManager {
         return null;
     }
 
-    /**
-     * Requests one chunk at {@link #SCAN_STATUS} and hands the generated chunk back to the
-     * consumer on the server thread.
-     * <p>
-     * A load ticket ({@link #CHUNK_TICKET_LEVEL}) is placed first so the holder stays alive while
-     * it generates; without one, the holder created by the private
-     * {@code getChunkFutureMainThread} path can be unloaded again before the future completes
-     * (observed as 100% ChunkLoadingFailure). A ticket takes effect immediately, so the future is
-     * requested in the same tick.
-     * <p>
-     * This is the single place that owns the {@link #globalInFlight} slot: both the window and the
-     * fallback scan go through here, so the configured global cap covers fallback neighbour
-     * generations too. The ticket is released <b>after</b> the consumer returns, not before it is
-     * invoked: the consumer scans the chunk, and releasing first would let a distance-manager pass
-     * in between drop the chunk we are about to read.
-     */
-    private static void requestChunk(Search search, ServerLevel level, ChunkPos chunkPos, ChunkConsumer consumer) {
-        ServerChunkCache cache = (ServerChunkCache) level.getChunkSource();
-        DistanceManager distanceManager = ((ServerChunkCacheAccessor) (Object) cache).getDistanceManager();
-        long packed = chunkPos.toLong();
-        // Reference counted: the same chunk can be requested twice by one search (a fallback
-        // neighbour that is also an in-flight candidate, or two overlapping fallback areas).
-        // DistanceManager dedupes tickets by (type, level, key), so dropping the ticket on the
-        // first completion would strip it from the request that is still reading the chunk.
-        int refs = search.tickets.get(packed);
-        search.tickets.put(packed, refs + 1);
-        if (refs == 0) {
-            distanceManager.addTicket(RTP_TICKET, chunkPos, CHUNK_TICKET_LEVEL, search.playerId);
-        }
-        globalInFlight++;
-
-        MinecraftServer server = level.getServer();
-        // Deferred to the next task pass on purpose: runDistanceManagerUpdates() re-enters the
-        // chunk map, and this method is called from inside window/fallback callbacks.
-        server.execute(() -> {
-            CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>> holderFuture;
-            try {
-                holderFuture = ((ServerChunkCacheAccessor) (Object) cache)
-                        .ctnhcore$getChunkFutureMainThread(chunkPos.x, chunkPos.z, SCAN_STATUS, true);
-            } catch (Throwable t) {
-                deliver(search, level, chunkPos, consumer, null, false);
-                return;
+    /** 已加载区块在当前调度单元内直接扫描，不再递归补充窗口。 */
+    private static void requestChunk(Search search, ServerLevel level, ChunkPos chunkPos, ChunkStatus status,
+                                     ChunkConsumer consumer) {
+        ChunkAccess loaded = level.getChunkSource().getChunkNow(chunkPos.x, chunkPos.z);
+        if (loaded != null) {
+            search.markDispatched();
+            if (status == SCAN_STATUS) {
+                search.cacheHits++;
+                search.scanned++;
             }
-
-            // Never orTimeout() the holder's own future: that completes this status' future
-            // exceptionally for good, and every later getOrScheduleFuture on the same chunk and
-            // status rethrows the stored CompletionException out of getNow(). A private future
-            // gives us the timeout without touching vanilla chunk state.
-            CompletableFuture<ChunkAccess> pending = new CompletableFuture<>();
-            holderFuture.whenComplete((either, error) -> {
-                if (error != null) {
-                    pending.completeExceptionally(error);
-                } else {
-                    pending.complete(either == null ? null : either.left().orElse(null));
+            consumer.accept(loaded, true);
+        } else {
+            int index = REQUESTS.size();
+            if (status == ChunkStatus.FULL) {
+                index = 0;
+                while (index < REQUESTS.size() && REQUESTS.get(index).status == ChunkStatus.FULL) {
+                    index++;
                 }
-            });
-            pending.orTimeout(CHUNK_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    .whenComplete((chunk, error) -> server.execute(() -> {
-                        if (error != null && (error instanceof TimeoutException ||
-                                error.getCause() instanceof TimeoutException)) {
-                            CTNHCore.LOGGER.warn(
-                                    "[RTP] Chunk ({}, {}) did not finish loading within {}s, dropping this candidate",
-                                    chunkPos.x, chunkPos.z, CHUNK_TIMEOUT_SECONDS);
-                        }
-                        boolean delivered = error == null && chunk != null;
-                        deliver(search, level, chunkPos, consumer, delivered ? chunk : null, delivered);
-                    }));
-        });
-    }
-
-    /** Frees the global slot, wakes parked searches, then runs the consumer and drops the ticket. */
-    private static void deliver(Search search, ServerLevel level, ChunkPos chunkPos, ChunkConsumer consumer,
-                                ChunkAccess chunk, boolean delivered) {
-        // Guarded: after ServerStoppedEvent resets the counter, a late callback would otherwise
-        // drive it negative and silently raise the effective cap for the next server run.
-        globalInFlight = Math.max(0, globalInFlight - 1);
-        releaseGlobalSlots();
-        try {
-            consumer.accept(chunk, delivered);
-        } finally {
-            releaseChunkTicket(search, level, chunkPos);
+            }
+            REQUESTS.add(index, new Request(search, level, chunkPos, status, consumer));
         }
     }
 
-    private static void releaseChunkTicket(Search search, ServerLevel level, ChunkPos chunkPos) {
-        long packed = chunkPos.toLong();
-        int remaining = search.tickets.get(packed) - 1;
-        if (remaining > 0) {
-            search.tickets.put(packed, remaining);
-            return; // another request for the same chunk is still reading it
+    private record TicketKey(long chunk, int level) {}
+
+    /** 每个区块只派发一次。取消时立即撤票，已启动的生成仍占物理名额直至返回或超时。 */
+    private static final class Request {
+
+        private final Search search;
+        private final ServerChunkCacheAccessor cache;
+        private final ChunkPos pos;
+        private final ChunkStatus status;
+        private final ChunkConsumer consumer;
+        private final TicketKey ticket;
+        private final long queued = System.nanoTime();
+        private CompletableFuture<ChunkAccess> future;
+        private boolean released;
+        private long started;
+        private volatile long completed;
+
+        private Request(Search search, ServerLevel level, ChunkPos pos, ChunkStatus status, ChunkConsumer consumer) {
+            this.search = search;
+            this.cache = (ServerChunkCacheAccessor) (Object) level.getChunkSource();
+            this.pos = pos;
+            this.status = status;
+            this.consumer = consumer;
+            ticket = new TicketKey(pos.toLong(), ticketLevel());
+            int refs = search.tickets.getOrDefault(ticket, 0);
+            if (refs == 0) {
+                cache.getDistanceManager().addTicket(RTP_TICKET, pos, ticket.level(), search.playerId);
+            }
+            search.tickets.put(ticket, refs + 1);
         }
-        if (!search.tickets.containsKey(packed)) {
-            return; // already released: finish/fail/cancel dropped every ticket of this search
+
+        private int ticketLevel() {
+            return status == SCAN_STATUS ? CHUNK_TICKET_LEVEL : ChunkLevel.byStatus(status);
         }
-        search.tickets.remove(packed);
-        ServerChunkCache cache = (ServerChunkCache) level.getChunkSource();
-        DistanceManager distanceManager = ((ServerChunkCacheAccessor) (Object) cache).getDistanceManager();
-        distanceManager.removeTicket(RTP_TICKET, chunkPos, CHUNK_TICKET_LEVEL, search.playerId);
+
+        private boolean active() {
+            return !released && SEARCHES.get(search.playerId) == search;
+        }
+
+        private void start() {
+            search.markDispatched();
+            started = System.nanoTime();
+            try {
+                // 只给派生 future 设置超时，不修改原版 holder 的共享 future。
+                future = cache.ctnhcore$getChunkFutureMainThread(pos.x, pos.z, status, true)
+                        .thenApply(result -> result.left().orElse(null))
+                        .orTimeout(CHUNK_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                        .whenComplete((chunk, error) -> completed = System.nanoTime());
+            } catch (RuntimeException error) {
+                completed = System.nanoTime();
+                future = CompletableFuture.failedFuture(error);
+            }
+        }
+
+        private boolean ready() {
+            return future == null ? !active() : future.isDone();
+        }
+
+        private void deliver() {
+            try {
+                if (!active()) {
+                    return;
+                }
+                search.loadNanos += completed - started;
+                if (status == ChunkStatus.FULL) {
+                    search.fullNanos += completed - started;
+                    CTNHCore.LOGGER.debug("[RTP] {} FULL {} queue={}ms future={}ms callbackWait={}ms",
+                            search.playerId, pos, (started - queued) / 1_000_000, (completed - started) / 1_000_000,
+                            (System.nanoTime() - completed) / 1_000_000);
+                }
+                ChunkAccess chunk = null;
+                if (future.isCompletedExceptionally()) {
+                    CTNHCore.LOGGER.warn("[RTP] Failed or timed out loading {} to {}", pos, status);
+                } else {
+                    chunk = future.getNow(null);
+                }
+                if (status == SCAN_STATUS && chunk != null) {
+                    search.scanned++;
+                    long sample = completed - started;
+                    averageLoadNanos = averageLoadNanos == 0 ? sample : (averageLoadNanos * 3 + sample) / 4;
+                }
+                consumer.accept(chunk, chunk != null);
+            } finally {
+                release();
+            }
+        }
+
+        private void release() {
+            if (!released) {
+                released = true;
+                int refs = search.tickets.get(ticket) - 1;
+                if (refs == 0) {
+                    search.tickets.remove(ticket);
+                    cache.getDistanceManager().removeTicket(RTP_TICKET, pos, ticket.level(), search.playerId);
+                } else {
+                    search.tickets.put(ticket, refs);
+                }
+            }
+        }
     }
 
     /** Releases every still-open load ticket of a search (finish/fail/cancel path). */
     private static void releaseAllTickets(Search search) {
-        ServerLevel level = search.server.getLevel(search.dimension);
-        if (level != null && !search.tickets.isEmpty()) {
-            LongIterator iterator = search.tickets.keySet().iterator();
-            List<Long> open = new ArrayList<>(search.tickets.size());
-            while (iterator.hasNext()) {
-                open.add(iterator.nextLong());
-            }
-            for (long packed : open) {
-                ServerChunkCache cache = (ServerChunkCache) level.getChunkSource();
-                DistanceManager distanceManager = ((ServerChunkCacheAccessor) (Object) cache).getDistanceManager();
-                distanceManager.removeTicket(RTP_TICKET, new ChunkPos(packed), CHUNK_TICKET_LEVEL, search.playerId);
+        for (Request request : REQUESTS) {
+            if (request.search == search && !request.released) {
+                search.discarded++;
+                request.release();
             }
         }
-        search.tickets.clear();
     }
 
     private static void onCandidateComplete(Search search, Candidate candidate, ChunkAccess chunk, boolean delivered) {
@@ -464,26 +560,23 @@ public final class AsyncRtpManager {
                 CTNHCore.LOGGER.debug("[RTP] {}: candidate [{}, {}] rejected: chunk not delivered",
                         search.playerId, candidate.pos.getX(), candidate.pos.getZ());
             }
-            fillWindow(search);
             return;
         }
 
         BlockPos candidatePos = candidate.pos;
 
-        // The saved MOTION_BLOCKING_NO_LEAVES heightmap is not reliable on this pack's worlds
-        // (observed: reported ground y=63 while the block there was air). The heightmap of a chunk
-        // that was just generated is, so it is used only as the upper bound of the scan while every
-        // candidate block is verified against the real chunk data.
+        // 高度图只提供候选地表，实际方块和净空仍需验证。
         ScanBand band = scanBand(level);
-        BlockPos groundPos = scanColumn(chunk, candidatePos.getX(), candidatePos.getZ(), band, hasWaterTop(chunk));
+        BlockPos groundPos = scanColumn(chunk, candidatePos.getX(), candidatePos.getZ(), band, hasWaterTop(chunk),
+                new BlockPos.MutableBlockPos());
         if (groundPos == null) {
+            search.rejected++;
             if (search.fallbackActive) {
                 if (CTNHCore.LOGGER.isDebugEnabled()) {
                     CTNHCore.LOGGER.debug(
                             "[RTP] {}: candidate [{}, {}] rejected: no dry landing spot in column, fallback busy",
                             search.playerId, candidatePos.getX(), candidatePos.getZ());
                 }
-                fillWindow(search);
             } else if (isMostlyWater(chunk)) {
                 // Over open ocean every neighbour chunk is water as well: generating the other 8
                 // chunks of the fallback scan only to learn that would be 8 wasted generations.
@@ -492,7 +585,6 @@ public final class AsyncRtpManager {
                             "[RTP] {}: candidate [{}, {}] rejected: water chunk, resampling instead of fallback",
                             search.playerId, candidatePos.getX(), candidatePos.getZ());
                 }
-                fillWindow(search);
             } else {
                 if (CTNHCore.LOGGER.isDebugEnabled()) {
                     CTNHCore.LOGGER.debug(
@@ -504,6 +596,7 @@ public final class AsyncRtpManager {
                 requestFallbackArea(search, candidate, chunk);
             }
         } else if (isIgnoredBiome(chunk, groundPos)) {
+            search.rejected++;
             // The sampler probe runs on raw climate noise at sea level, which can disagree with the
             // biome that actually reaches the surface here (a beach edge, a ravine exposing a cave
             // biome). Re-testing the real landing biome is exact and, read from the chunk we already
@@ -512,7 +605,6 @@ public final class AsyncRtpManager {
                 CTNHCore.LOGGER.debug("[RTP] {}: candidate [{}, {}] rejected: landing biome in ignore tag",
                         search.playerId, candidatePos.getX(), candidatePos.getZ());
             }
-            fillWindow(search);
         } else {
             if (CTNHCore.LOGGER.isDebugEnabled()) {
                 CTNHCore.LOGGER.debug(
@@ -523,7 +615,7 @@ public final class AsyncRtpManager {
                         chunk.getBlockState(groundPos.above(2)),
                         chunk.getBlockState(groundPos.above(3)));
             }
-            finish(search, player, level, groundPos, candidate.attempt);
+            prepareLanding(search, level, groundPos, candidate.attempt);
         }
     }
 
@@ -547,42 +639,35 @@ public final class AsyncRtpManager {
         return new ScanBand(minY, maxY);
     }
 
-    /**
-     * Scans one column of a chunk top-down for a breathing landing spot: a solid, non-leaf block
-     * with 3 collision-free, fluid-free blocks above it (player hitbox + head).
-     * <p>
-     * Both heightmaps of the chunk bound the scan for free: {@code MOTION_BLOCKING} counts water
-     * while {@code OCEAN_FLOOR} does not, so {@code MOTION_BLOCKING > OCEAN_FLOOR} means standing
-     * water above the terrain - an ocean, river or lake column that can be rejected without
-     * touching a single block. That is the difference between ~123 block reads per candidate and
-     * two heightmap lookups for the majority of rejected positions.
-     * <p>
-     * The scan is confined to the surface band around sea level ({@link #scanBand}): without this,
-     * a top-down scan keeps drilling through terrain and can end up inside an underground cave
-     * (observed: a deepslate cave wall at y=-10 accepted as "land").
-     */
-    private static BlockPos scanColumn(ChunkAccess chunk, int x, int z, ScanBand band, boolean useHeightmaps) {
-        int top = band.maxY();
-        if (useHeightmaps) {
-            int waterTop = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-            int floorTop = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
-            if (waterTop > floorTop) {
-                return null; // 水面高过地面：这一列是水体
-            }
-            top = Math.min(top, waterTop);
-        }
-        if (top < band.minY()) {
+    /** 只检查去除树叶后的最高地表。地表不可用时换列，绝不穿过山体寻找下一层。 */
+    private static BlockPos scanColumn(ChunkAccess chunk, int x, int z, ScanBand band, boolean useHeightmaps,
+                                       BlockPos.MutableBlockPos cursor) {
+        if (!useHeightmaps) {
             return null;
         }
+        int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (y < band.minY() || y > band.maxY() || !isLandable(chunk.getBlockState(cursor.set(x, y, z))) ||
+                !hasRoomAbove(chunk, x, y, z, cursor)) {
+            return null;
+        }
+        return new BlockPos(x, y, z);
+    }
 
+    /** 只对最终落点核对真实方块，防止存档高度图偏低时把洞底误判为地表。 */
+    private static boolean isExposedSurface(ChunkAccess chunk, BlockPos ground) {
+        int x = ground.getX();
+        int z = ground.getZ();
+        if (chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) != ground.getY()) {
+            return false;
+        }
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int y = top; y >= band.minY(); y--) {
+        for (int y = ground.getY() + 4; y < chunk.getMaxBuildHeight(); y++) {
             BlockState state = chunk.getBlockState(cursor.set(x, y, z));
-            if (isLandable(state) && hasRoomAbove(chunk, x, y, z, cursor)) {
-                return new BlockPos(x, y, z);
+            if (!isFree(state) && !state.is(BlockTags.LEAVES)) {
+                return false;
             }
         }
-        return null;
+        return true;
     }
 
     /** True when a whole chunk is (almost) all open water, so a 3x3 fallback scan is pointless. */
@@ -593,6 +678,7 @@ public final class AsyncRtpManager {
         int baseX = chunk.getPos().getMinBlockX();
         int baseZ = chunk.getPos().getMinBlockZ();
         int water = 0;
+        int dry = 0;
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 if (chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, baseX + dx, baseZ + dz) >
@@ -601,6 +687,8 @@ public final class AsyncRtpManager {
                     if (water >= WATER_CHUNK_THRESHOLD) {
                         return true;
                     }
+                } else if (++dry > 256 - WATER_CHUNK_THRESHOLD) {
+                    return false;
                 }
             }
         }
@@ -623,7 +711,8 @@ public final class AsyncRtpManager {
 
     /** A block the player can stand on. Leaves are excluded: they are solid but not a intended floor. */
     private static boolean isLandable(BlockState state) {
-        return state.blocksMotion() && !state.is(BlockTags.LEAVES) && !state.is(TeleportCommands.IGNORE_RTP_BLOCKS);
+        return state.blocksMotion() && state.getFluidState().isEmpty() && !state.is(BlockTags.LEAVES) &&
+                !state.is(TeleportCommands.IGNORE_RTP_BLOCKS);
     }
 
     /** Air-like: no collision and no fluid, so a player hitbox fits without swimming or suffocating. */
@@ -658,101 +747,96 @@ public final class AsyncRtpManager {
             return;
         }
 
-        search.fallbackActive = true;
-        search.fallbackCandidate = candidate;
-        search.fallbackBand = scanBand(level);
-        ScanBand band = search.fallbackBand;
+        ScanBand band = scanBand(level);
         ChunkPos center = new ChunkPos(candidate.pos);
-        BlockPos centerSpot = scanChunk(candidateChunk, center.x, center.z, band);
+        BlockPos centerSpot = scanChunk(level, candidateChunk, center.x, center.z, band);
         if (centerSpot != null) {
-            finish(search, player, level, centerSpot, candidate.attempt);
+            prepareLanding(search, level, centerSpot, candidate.attempt);
             return;
         }
 
         List<ChunkPos> neighbors = new ArrayList<>(8);
+        List<ChunkPos> cold = new ArrayList<>(8);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                if (dx == 0 && dz == 0) {
+                ChunkPos pos = new ChunkPos(center.x + dx, center.z + dz);
+                if (search.attemptedChunks.contains(pos.toLong()) || !level.getWorldBorder().isWithinBounds(pos)) {
                     continue;
                 }
-                neighbors.add(new ChunkPos(center.x + dx, center.z + dz));
+                if (level.getChunkSource().getChunkNow(pos.x, pos.z) != null) {
+                    neighbors.add(pos);
+                } else if (dx == 0 || dz == 0) {
+                    cold.add(0, pos);
+                } else if (search.nextAttempt >= search.maxTries) {
+                    cold.add(pos);
+                }
             }
         }
+        // 有重采样机会时，优先换区域，不为对角线额外生成区块。
+        neighbors.addAll(cold);
+        if (neighbors.isEmpty()) {
+            return;
+        }
+        search.fallbackActive = true;
+        search.fallbackCandidate = candidate;
+        search.fallbackBand = band;
         search.fallbackNeighbors = neighbors;
         search.fallbackNext = 0;
         search.fallbackPending = neighbors.size();
         search.fallbackRunning = 0;
-        dispatchFallbackNeighbor(search, level, band);
     }
 
-    /**
-     * Dispatches fallback neighbours with at most {@link #fallbackConcurrency()} requests in
-     * flight, so the fallback scan cannot stall the server thread. The global cap is honoured
-     * too, because {@link #requestChunk} is the single owner of the in-flight counter: when it is
-     * reached the scan parks in {@link #WAITING} and {@link #resume(Search)} continues it once a
-     * slot frees up, instead of piling more generation onto an already saturated server.
-     */
+    /** 每次轮转只派发一个未尝试的邻区块。 */
     private static void dispatchFallbackNeighbor(Search search, ServerLevel level, ScanBand band) {
-        int concurrency = fallbackConcurrency();
-        int globalCap = maxGlobalInFlight();
-        while (search.fallbackRunning < concurrency && search.fallbackNext < search.fallbackNeighbors.size()) {
-            if (globalInFlight >= globalCap) {
-                WAITING.add(search);
+        ChunkPos neighborPos = search.fallbackNeighbors.get(search.fallbackNext++);
+        search.attemptedChunks.add(neighborPos.toLong());
+        search.fallbackRunning++;
+        requestChunk(search, level, neighborPos, SCAN_STATUS, (chunk, delivered) -> {
+            if (SEARCHES.get(search.playerId) != search) {
+                return; // finish/cancel happened while this neighbor was generating
+            }
+            search.fallbackRunning--;
+            search.fallbackPending--;
+            ServerPlayer player = currentPlayer(search);
+            if (currentLevel(search, player) != level) {
+                cancel(search);
                 return;
             }
-            ChunkPos neighborPos = search.fallbackNeighbors.get(search.fallbackNext++);
-            search.fallbackRunning++;
-            requestChunk(search, level, neighborPos, (chunk, delivered) -> {
-                if (SEARCHES.get(search.playerId) != search) {
-                    return; // finish/cancel happened while this neighbor was generating
-                }
-                search.fallbackRunning--;
-                search.fallbackPending--;
-                ServerPlayer player = currentPlayer(search);
-                if (player == null) {
-                    cancel(search);
-                    return;
-                }
-                BlockPos spot = delivered && chunk != null ? scanChunk(chunk, neighborPos.x, neighborPos.z, band) :
-                        null;
-                if (spot != null) {
-                    if (CTNHCore.LOGGER.isDebugEnabled()) {
-                        CTNHCore.LOGGER.debug("[RTP] {}: fallback found spot [{}, {}, {}] in chunk ({}, {})",
-                                search.playerId, spot.getX(), spot.getY(), spot.getZ(), neighborPos.x, neighborPos.z);
-                    }
-                    finish(search, player, level, spot, search.fallbackCandidate.attempt);
-                    return;
-                }
+            BlockPos spot = delivered && chunk != null ? scanChunk(level, chunk, neighborPos.x, neighborPos.z, band) :
+                    null;
+            if (spot != null) {
                 if (CTNHCore.LOGGER.isDebugEnabled()) {
-                    CTNHCore.LOGGER.debug("[RTP] {}: fallback chunk ({}, {}) scanned, no spot",
-                            search.playerId, neighborPos.x, neighborPos.z);
+                    CTNHCore.LOGGER.debug("[RTP] {}: fallback found spot [{}, {}, {}] in chunk ({}, {})",
+                            search.playerId, spot.getX(), spot.getY(), spot.getZ(), neighborPos.x, neighborPos.z);
                 }
-                if (search.fallbackPending == 0) {
-                    search.fallbackActive = false;
-                    search.fallbackNeighbors = null;
-                    search.fallbackCandidate = null;
-                    if (SEARCHES.get(search.playerId) == search) {
-                        fillWindow(search);
-                    }
-                } else {
-                    dispatchFallbackNeighbor(search, level, band);
-                }
-            });
-        }
+                prepareLanding(search, level, spot, search.fallbackCandidate.attempt);
+                return;
+            }
+            if (CTNHCore.LOGGER.isDebugEnabled()) {
+                CTNHCore.LOGGER.debug("[RTP] {}: fallback chunk ({}, {}) scanned, no spot",
+                        search.playerId, neighborPos.x, neighborPos.z);
+            }
+            if (search.fallbackPending == 0) {
+                search.fallbackActive = false;
+                search.fallbackNeighbors = null;
+                search.fallbackCandidate = null;
+            }
+        });
     }
 
     /**
      * Scans a whole chunk column by column for a landing spot. Every column is bounded by its own
      * heightmaps, so water columns and empty sky cost two lookups instead of a full vertical walk.
      */
-    private static BlockPos scanChunk(ChunkAccess chunk, int chunkX, int chunkZ, ScanBand band) {
+    private static BlockPos scanChunk(ServerLevel level, ChunkAccess chunk, int chunkX, int chunkZ, ScanBand band) {
         int baseX = chunkX << 4;
         int baseZ = chunkZ << 4;
         boolean useHeightmaps = hasWaterTop(chunk);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
-                BlockPos spot = scanColumn(chunk, baseX + dx, baseZ + dz, band, useHeightmaps);
-                if (spot != null) {
+                BlockPos spot = scanColumn(chunk, baseX + dx, baseZ + dz, band, useHeightmaps, cursor);
+                if (spot != null && level.getWorldBorder().isWithinBounds(spot) && !isIgnoredBiome(chunk, spot)) {
                     return spot;
                 }
             }
@@ -760,33 +844,26 @@ public final class AsyncRtpManager {
         return null;
     }
 
-    /** Wakes searches that were parked because the global in-flight cap was reached. */
-    private static void releaseGlobalSlots() {
-        if (WAITING.isEmpty()) {
-            return;
-        }
-        List<Search> waiting = new ArrayList<>(WAITING);
-        WAITING.clear();
-        for (Search search : waiting) {
-            if (SEARCHES.get(search.playerId) == search) {
-                resume(search);
-            }
-        }
-    }
-
-    /**
-     * Picks a parked search back up. A fallback scan that stopped on the global cap continues
-     * where it left off; anything else re-enters the window.
-     */
-    private static void resume(Search search) {
-        if (search.fallbackActive && search.fallbackNeighbors != null) {
-            ServerLevel level = currentLevel(search, currentPlayer(search));
-            if (level != null) {
-                dispatchFallbackNeighbor(search, level, search.fallbackBand);
-                return;
-            }
-        }
-        fillWindow(search);
+    /** 用命中请求腾出的名额异步提升至 FULL，等待期间不再派发候选。 */
+    private static void prepareLanding(Search search, ServerLevel level, BlockPos ground, int attempt) {
+        search.landing = true;
+        WAITING.remove(search);
+        releaseAllTickets(search);
+        ChunkPos pos = new ChunkPos(ground);
+        ChunkConsumer complete = (chunk, delivered) -> {
+            ServerPlayer player = currentPlayer(search);
+            if (currentLevel(search, player) != level) {
+                cancel(search);
+            } else if (!delivered || !level.getWorldBorder().isWithinBounds(ground) ||
+                    isIgnoredBiome(chunk, ground) || !isLandable(chunk.getBlockState(ground)) ||
+                    !isExposedSurface(chunk, ground) ||
+                    !hasRoomAbove(chunk, ground.getX(), ground.getY(), ground.getZ(), new BlockPos.MutableBlockPos())) {
+                        search.retryLanding(ground, delivered);
+                    } else {
+                        finish(search, player, level, ground, attempt);
+                    }
+        };
+        requestChunk(search, level, pos, ChunkStatus.FULL, complete);
     }
 
     private static void finish(Search search, ServerPlayer player, ServerLevel level, BlockPos groundPos, int attempt) {
@@ -795,19 +872,19 @@ public final class AsyncRtpManager {
         }
         WAITING.remove(search);
         releaseAllTickets(search);
+        search.logStats("success");
         long tookSec = Math.round((System.currentTimeMillis() - search.startMillis) / 1000.0D);
         if (CTNHCore.LOGGER.isDebugEnabled()) {
-            CTNHCore.LOGGER.debug("[RTP] {}: FINISHED at [{}, {}, {}] after {} attempts (took {}s), teleporting",
-                    search.playerId, groundPos.getX(), groundPos.getY(), groundPos.getZ(), attempt + 1, tookSec);
+            CTNHCore.LOGGER.debug("[RTP] {}: FINISHED at [{}, {}, {}] candidate={} scanned={} took={}s",
+                    search.playerId, groundPos.getX(), groundPos.getY(), groundPos.getZ(), attempt + 1, search.scanned,
+                    tookSec);
         }
 
-        // Keep the landing chunk resident for a few seconds: it is only generated to SCAN_STATUS,
-        // and the teleport must not lose it to an unload between here and the player's arrival.
         keepChunkResident(level, new ChunkPos(groundPos));
 
         TeleportPos foundPos = new TeleportPos(level.dimension(), groundPos.above());
         player.sendSystemMessage(rtpFound.translate(
-                attempt + 1,
+                search.scanned,
                 tookSec,
                 foundPos.getPos().getX(),
                 foundPos.getPos().getZ()));
@@ -827,6 +904,7 @@ public final class AsyncRtpManager {
         }
         WAITING.remove(search);
         releaseAllTickets(search);
+        search.logStats("failed");
         long tookSec = Math.round((System.currentTimeMillis() - search.startMillis) / 1000.0D);
         if (CTNHCore.LOGGER.isDebugEnabled()) {
             CTNHCore.LOGGER.debug("[RTP] {}: search failed after {} attempts ({} chunks attempted, took {}s)",
@@ -856,16 +934,16 @@ public final class AsyncRtpManager {
     private static void cancel(Search search) {
         if (SEARCHES.remove(search.playerId, search)) {
             releaseAllTickets(search);
+            search.logStats("cancelled");
         }
         WAITING.remove(search);
     }
 
     private static void cancel(UUID playerId) {
-        Search removed = SEARCHES.remove(playerId);
-        if (removed != null) {
-            releaseAllTickets(removed);
+        Search search = SEARCHES.get(playerId);
+        if (search != null) {
+            cancel(search);
         }
-        WAITING.removeIf(search -> search.playerId.equals(playerId));
     }
 
     @SubscribeEvent
@@ -889,7 +967,10 @@ public final class AsyncRtpManager {
     public static void onServerStopped(ServerStoppedEvent event) {
         SEARCHES.clear();
         WAITING.clear();
-        globalInFlight = 0;
+        REQUESTS.clear();
+        averageLoadNanos = 0;
+        recoveryTicks = 0;
+        loadLimit = Integer.MAX_VALUE;
     }
 
     /** Vertical scan window, resolved once per search step. */
@@ -917,15 +998,35 @@ public final class AsyncRtpManager {
 
         /** Chunks this search already requested (implicitly: already failed ones), keyed by ChunkPos.asLong(). */
         private final LongSet attemptedChunks = new LongOpenHashSet();
+        private final Map<TicketKey, Integer> tickets = new HashMap<>();
+        private int scanned;
+        private int rejected;
 
-        /**
-         * Chunks with an open load ticket, mapped to the number of in-flight requests for that
-         * chunk. Reference counted because one search can legitimately request the same chunk
-         * twice (a fallback neighbour that is also a window candidate); DistanceManager only
-         * keeps a single ticket per (type, level, key), so releasing on the first completion
-         * would strip the ticket from the request that is still reading the chunk.
-         */
-        private final Long2IntMap tickets = new Long2IntOpenHashMap();
+        private final long startNanos = System.nanoTime();
+        private long queueNanos = -1;
+        private long loadNanos;
+        private long fullNanos;
+        private int cacheHits;
+        private int discarded;
+        private int resamples;
+        private boolean landing;
+
+        private void markDispatched() {
+            if (queueNanos < 0) {
+                queueNanos = System.nanoTime() - startNanos;
+                lastExpansionTick = server.getTickCount();
+            }
+        }
+
+        private void logStats(String result) {
+            if (CTNHCore.LOGGER.isDebugEnabled()) {
+                long elapsed = System.nanoTime() - startNanos;
+                CTNHCore.LOGGER.debug(
+                        "[RTP] {} {} total={}ms firstDispatch={}ms cumulativeLoad={}ms full={}ms chunks={} hits={} discarded={}",
+                        playerId, result, elapsed / 1_000_000, (queueNanos < 0 ? elapsed : queueNanos) / 1_000_000,
+                        loadNanos / 1_000_000, fullNanos / 1_000_000, attemptedChunks.size(), cacheHits, discarded);
+            }
+        }
 
         private int nextAttempt;
         private int inFlight;
@@ -954,14 +1055,59 @@ public final class AsyncRtpManager {
             this.startMillis = System.currentTimeMillis();
         }
 
-        /**
-         * Parallel candidates in flight for this search; never exceeds maxTries.
-         * <p>
-         * Resolved from the config on demand rather than captured at construction, so lowering
-         * the limit mid-search stops new dispatches instead of only affecting the next search.
-         */
+        private int lastExpansionTick;
+        private int targetWindow = 2;
+
+        /** 旧请求已经撤票，保留尝试次数和去重记录，从小窗口重新采样。 */
+        private void retryLanding(BlockPos ground, boolean delivered) {
+            CTNHCore.LOGGER.debug("[RTP] {} FULL {} rejected: {}, remaining={}", playerId, ground,
+                    delivered ? "landing changed" : "not delivered", maxTries - nextAttempt);
+            landing = false;
+            inFlight = 0;
+            fallbackActive = false;
+            fallbackRunning = 0;
+            fallbackPending = 0;
+            fallbackNeighbors = null;
+            fallbackCandidate = null;
+            resamples = 0;
+            targetWindow = 2;
+            rejected = 0;
+            lastExpansionTick = server.getTickCount();
+            if (nextAttempt >= maxTries) {
+                fail(this);
+            } else {
+                WAITING.add(this);
+            }
+        }
+
+        /** 排队时间不计入追加延迟；多人均分预算，余数由等待队列轮转。 */
         private int windowSize() {
-            return Math.min(AsyncRtpManager.windowSize(), maxTries);
+            int players = Math.max(1, SEARCHES.size());
+            int share = (maxGlobalInFlight() + players - 1) / players;
+            int limit = Math.min(AsyncRtpManager.windowSize(), share);
+            // 没有失败反馈时，慢生成不等于落点难找。最多追加一个探测，避免挤占生成线程。
+            limit = Math.min(limit, 3 + rejected);
+            targetWindow = Math.min(targetWindow, limit);
+            // 慢区块拉长追加间隔。第四个请求之后，至少再等一秒才追加一个。
+            int delay = (int) Math.min(30L, Math.max(EXPAND_AFTER_TICKS, averageLoadNanos / 100_000_000L));
+            if (targetWindow >= 4) {
+                delay = Math.max(20, delay);
+            }
+            int tick = server.getTickCount();
+            if (!fallbackActive && queueNanos >= 0 && targetWindow < limit && inFlight >= targetWindow &&
+                    tick - lastExpansionTick >= delay) {
+                targetWindow++;
+                lastExpansionTick = tick;
+            }
+            return targetWindow;
+        }
+
+        private boolean canDispatch() {
+            if (landing || SEARCHES.get(playerId) != this || inFlight + fallbackRunning >= windowSize()) {
+                return false;
+            }
+            return fallbackActive ? fallbackRunning < fallbackConcurrency() && fallbackNext < fallbackNeighbors.size() :
+                    nextAttempt < maxTries || inFlight == 0;
         }
     }
 
