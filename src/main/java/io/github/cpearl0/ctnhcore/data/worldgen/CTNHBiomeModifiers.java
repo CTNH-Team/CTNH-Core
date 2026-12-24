@@ -22,8 +22,7 @@ public class CTNHBiomeModifiers implements DataProvider {
             "#ad_astra:has_mars_structure",
             "#ad_astra:has_venus_structure",
             "#ad_astra:has_mercury_structure",
-            "#ad_astra:has_glacio_structure",
-            "mythicbotany:alfheim");
+            "#ad_astra:has_glacio_structure");
 
     private static final List<String> UNDERGROUND_ORES = List.of(
             "aether:gravitite_ore",
@@ -61,10 +60,7 @@ public class CTNHBiomeModifiers implements DataProvider {
             "twilightforest:legacy_copper_ore",
             "create:zinc_ore",
             "ae2cs:certus_quartz_ore_placed",
-            "ae2cs:charged_certus_quartz_ore_placed",
-            "mythicbotany:elementium_ore",
-            "mythicbotany:dragonstone_ore",
-            "mythicbotany:gold_ore");
+            "ae2cs:charged_certus_quartz_ore_placed");
 
     private final PackOutput.PathProvider biomeModifierPathProvider;
     private final PackOutput.PathProvider biomeTagPathProvider;

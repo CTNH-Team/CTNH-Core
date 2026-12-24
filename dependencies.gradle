@@ -91,9 +91,6 @@ dependencies {
     modImplementation(ctnh.bloodmagic)
     modImplementation(ctnh.eventwrapper)
     modImplementation(ctnh.extrabotany)
-    modImplementation(ctnh.mythicbotany)
-    annotationProcessor(ctnh.libx)
-    modImplementation(ctnh.libx)
 
     // Apotheosis
     modImplementation(ctnh.apotheosis)

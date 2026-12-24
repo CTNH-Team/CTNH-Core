@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +26,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -83,20 +81,6 @@ public class ForgeEventHandler {
             giveOrDrop(player, CTNHItems.CRASHED_RICE.asStack());
         } else if (consumed.is(CTPPItems.DOUBLE_BLAZE_CAKE.get())) {
             giveOrDrop(player, AllItems.BLAZE_CAKE_BASE.asStack());
-        }
-    }
-
-    @SubscribeEvent
-    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        Entity entity = event.getEntity();
-        if (entity.level().isClientSide) return;
-        if (!BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
-                .equals(ResourceLocation.fromNamespaceAndPath("touhou_little_maid", "fairy")))
-            return;
-
-        if (!entity.level().dimension().location()
-                .equals(ResourceLocation.fromNamespaceAndPath("mythicbotany", "alfheim"))) {
-            event.setCanceled(true);
         }
     }
 

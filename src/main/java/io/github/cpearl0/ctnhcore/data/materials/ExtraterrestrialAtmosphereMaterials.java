@@ -11,12 +11,10 @@ public class ExtraterrestrialAtmosphereMaterials {
 
     public static Material AETHER_AIR;
     public static Material LIQUID_AETHER_AIR;
-    public static Material ALFHEIM_AIR;
     public static Material TWILIGHTFOREST_AIR;
     public static Material LIQUID_TWILIGHTFOREST_AIR;
     public static Material VENUS_AIR;
     public static Material LIQUID_VENUS_AIR;
-    public static Material LIQUID_ALFHEIM_AIR;
 
     public static void init() {
         AETHER_AIR = REGISTRATE.material(CTNHCore.id("aether_air"))
@@ -29,12 +27,6 @@ public class ExtraterrestrialAtmosphereMaterials {
                 .cnlang("液态天境空气")
                 .liquid(new FluidBuilder().temperature(30))
                 .color(0x7CB9C9)
-                .buildAndRegister();
-
-        ALFHEIM_AIR = REGISTRATE.material(CTNHCore.id("alfheim_air"))
-                .cnlang("亚尔夫海姆空气")
-                .gas()
-                .color(0xD798EB)
                 .buildAndRegister();
 
         TWILIGHTFOREST_AIR = REGISTRATE.material(CTNHCore.id("twilightforest_air"))
@@ -59,12 +51,6 @@ public class ExtraterrestrialAtmosphereMaterials {
                 .cnlang("液态金星空气")
                 .liquid()
                 .color(0xDBCF73)
-                .buildAndRegister();
-
-        LIQUID_ALFHEIM_AIR = REGISTRATE.material(CTNHCore.id("liquid_alfheim_air"))
-                .cnlang("液态亚尔夫海姆空气")
-                .liquid(new FluidBuilder().temperature(74))
-                .color(0xB981C9)
                 .buildAndRegister();
     }
 }

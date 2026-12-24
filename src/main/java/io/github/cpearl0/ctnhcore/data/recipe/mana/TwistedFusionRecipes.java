@@ -17,10 +17,7 @@ import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.item.Items;
 
 import com.magicbee.ctnhmana.data.recipe.builder.bloodmagic.BloodAltarRecipeBuilder;
-import com.magicbee.ctnhmana.data.recipe.builder.botania.ElfPlateRecipeBuilder;
-import com.magicbee.ctnhmana.data.recipe.builder.botania.RuneRitualRecipeBuilder;
-import com.wintercogs.ae2omnicells.common.init.OCItems;
-import tech.luckyblock.mcmod.ctnhenergy.registry.CEItems;
+import com.magicbee.ctnhmana.data.recipe.builder.botania.TerraPlateRecipeBuilder;
 import wayoftime.bloodmagic.common.fluid.BloodMagicFluids;
 
 import java.util.function.Consumer;
@@ -35,8 +32,6 @@ import static com.magicbee.ctnhmana.registry.CMItems.*;
 import static com.magicbee.ctnhmana.registry.CMMaterials.*;
 import static com.magicbee.ctnhmana.registry.CMRecipeTypes.*;
 import static com.magicbee.ctnhmana.registry.multiblock.Misc.*;
-import static mythicbotany.register.ModBlocks.mjoellnir;
-import static mythicbotany.register.ModItems.*;
 import static vazkii.botania.common.item.BotaniaItems.*;
 import static vazkii.botania.common.item.BotaniaItems.overgrowthSeed;
 
@@ -159,12 +154,13 @@ public class TwistedFusionRecipes {
                 .EUt(1000)
                 .duration(10)
                 .save(provider);
-        ElfPlateRecipeBuilder.builder(CTNHCore.id("infused_plus_mana"))// 不稳定注魔临界魔力粉
+        TerraPlateRecipeBuilder.builder(CTNHCore.id("infused_plus_mana"))// 不稳定注魔临界魔力粉
                 .input(ChemicalHelper.get(dust, Unstable_Plus_Mana).getItem())
-                .input(asgardRune)
+                .input(ASGARD_RUNE.get())
                 .input(runeMana)
-                .output(ChemicalHelper.get(dust, Infused_Plus_Mana).getItem())
+                .output(ChemicalHelper.get(dust, Infused_Plus_Mana))
                 .mana(50000)
+                .allowReactor(false)
                 .save(provider);
         GTRecipeTypes.LARGE_CHEMICAL_RECIPES.recipeBuilder(CTNHCore.id("unknown_super_mana"))// 混沌态临界魔力粉
                 .inputItems(ChemicalHelper.get(dust, Super_Plus_Mana), 2)
@@ -241,7 +237,7 @@ public class TwistedFusionRecipes {
                 .EUt(24444)
                 .duration(1000)
                 .save(provider);
-        ElfPlateRecipeBuilder.builder(CTNHCore.id("twist_reactor_inf"))
+        TerraPlateRecipeBuilder.builder(CTNHCore.id("twist_reactor_inf"))
                 .input(TWISTED_FUSION_MK1.getItem())
                 .input(TWISTED_FUSION_MK2.getItem())
                 .input(TWISTED_FUSION_MK3.getItem())
@@ -253,37 +249,7 @@ public class TwistedFusionRecipes {
                 .input(QUASAR_RUNE.asItem())
                 .output(TWISTED_FUSION_MKINFINITY.asStack())
                 .mana(Integer.MAX_VALUE)
-                .save(provider);
-        RuneRitualRecipeBuilder.builder(CTNHCore.id("quasar_rune"))// 类星体符文
-                .center(mjoellnir.asItem())
-                .rune2(HORIZEN_RUNE.asItem(), 2, -2, true)
-                .rune2(STARLIGHT_RUNE.asItem(), -3, 3, true)
-                .rune2(TWIST_RUNE.asItem(), -4, 4, true)
-                .rune2(PROLIFERATION_RUNE.asItem(), -5, 5, true)
-                .rune(OCItems.OMNI_CELL_COMPONENT_1M.get().asItem(), 0, 2)
-                .rune(OCItems.OMNI_CELL_COMPONENT_1M.get().asItem(), 1, 2)
-                .rune(OCItems.OMNI_CELL_COMPONENT_1M.get().asItem(), -1, 2)
-                .rune(OCItems.COMPLEX_OMNI_CELL_COMPONENT_1M.get().asItem(), 0, -2)
-                .rune(OCItems.COMPLEX_OMNI_CELL_COMPONENT_1M.get().asItem(), 1, -2)
-                .rune(OCItems.COMPLEX_OMNI_CELL_COMPONENT_1M.get().asItem(), -1, -2)
-                .rune(OCItems.QUANTUM_OMNI_CELL_COMPONENT_1K.get().asItem(), 2, 0)
-                .rune(OCItems.QUANTUM_OMNI_CELL_COMPONENT_1K.get().asItem(), 2, 1)
-                .rune(OCItems.QUANTUM_OMNI_CELL_COMPONENT_1K.get().asItem(), 2, -1)
-                .rune(CEItems.EU_CELL[ZPM].get().asItem(), -2, 0)
-                .rune(CEItems.EU_CELL[ZPM].get().asItem(), -2, 1)
-                .rune(CEItems.EU_CELL[ZPM].get().asItem(), -2, -1)
-                .input(midgardRune)
-                .input(niflheimRune)
-                .input(Zenith_essence.getBucket())
-                .input(alfheimRune)
-                .input(helheimRune)
-                .input(vanaheimRune)
-                .input(joetunheimRune)
-                .input(muspelheimRune)
-                .input(nidavellirRune)
-                .input(asgardRune)
-                .output(QUASAR_RUNE.asItem())
-                .mana(5000000)
+                .allowReactor(false)
                 .save(provider);
         VanillaRecipeHelper.addShapedRecipe(// 精灵催化剂
                 provider, "elf_catalyst",

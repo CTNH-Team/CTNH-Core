@@ -57,7 +57,7 @@ public class ForgeClientEventHandler {
             case "gtceu:hv_emitter" -> addTooltip(event,
                     Component.literal("在坠星位标仪式中使用此物品作为祭品可以召唤陨石"));
             case "gtceu:psionic_medulla_gem" -> addTooltip(event,
-                    Component.literal("通过血魔法邪恶的生灵萃取仪式萃取艾尔夫海姆精灵获取"));
+                    Component.literal("通过血魔法邪恶的生灵萃取仪式萃取小精灵获取"));
             case "bloodmagic:doubt_bucket" -> addTooltip(event,
                     Component.literal("通过击杀浸泡在生命源质的生物，将其困扰注入生命源质之中获得"));
             case "gtceu:nan_certificate" -> addTooltip(event, ChatFormatting.YELLOW,

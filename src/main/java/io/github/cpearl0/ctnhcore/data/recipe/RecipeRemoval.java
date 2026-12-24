@@ -90,7 +90,6 @@ public class RecipeRemoval {
         minecraftRemovals();
         miscRemovals();
         mynethersdelightRemovals();
-        mythicbotanyRemovals();
         pccardRemovals();
         sophisticatedbackpacksRemovals();
         tetranichematerialsRemovals();
@@ -386,10 +385,6 @@ public class RecipeRemoval {
 
     public static void mynethersdelightRemovals() {
         remove(new RemoveFilter().id("mynethersdelight:tnt_alt"));
-    }
-
-    public static void mythicbotanyRemovals() {
-        remove(new RemoveFilter().idRegex("mythicbotany:.*_runic_altar"));
     }
 
     public static void pccardRemovals() {

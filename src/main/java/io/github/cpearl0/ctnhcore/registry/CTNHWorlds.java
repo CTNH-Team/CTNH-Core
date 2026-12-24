@@ -7,5 +7,4 @@ public class CTNHWorlds {
     public static final ResourceLocation TWILIGHT_FOREST = ResourceLocation.tryBuild("twilightforest",
             "twilight_forest");
     public static final ResourceLocation THE_AETHER = ResourceLocation.tryBuild("aether", "the_aether");
-    public static final ResourceLocation ALFHEIM = ResourceLocation.tryBuild("mythicbotany", "alfheim");
 }

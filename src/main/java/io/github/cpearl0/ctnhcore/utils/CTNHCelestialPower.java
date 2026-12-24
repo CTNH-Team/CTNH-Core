@@ -21,8 +21,7 @@ public final class CTNHCelestialPower {
     private static boolean isOverworldLike(Level level) {
         var dimension = level.dimension();
         var location = dimension.location().toString();
-        return dimension == Level.OVERWORLD || location.equals("twilightforest:twilight_forest") ||
-                location.equals("mythicbotany:alfheim");
+        return dimension == Level.OVERWORLD || location.equals("twilightforest:twilight_forest");
     }
 
     public static boolean isOrbit(Level level) {

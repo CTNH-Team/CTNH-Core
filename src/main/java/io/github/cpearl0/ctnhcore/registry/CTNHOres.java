@@ -2,7 +2,6 @@ package io.github.cpearl0.ctnhcore.registry;
 
 import io.github.cpearl0.ctnhcore.CTNHCore;
 import io.github.cpearl0.ctnhcore.registry.ores.AetherOres;
-import io.github.cpearl0.ctnhcore.registry.ores.AlfheimOres;
 import io.github.cpearl0.ctnhcore.registry.ores.EndOres;
 import io.github.cpearl0.ctnhcore.registry.ores.NetherOres;
 import io.github.cpearl0.ctnhcore.registry.ores.OverworldOres;
@@ -33,6 +32,5 @@ public class CTNHOres {
         EndOres.init();
         TwilightForestOres.init();
         AetherOres.init();
-        AlfheimOres.init();
     }
 }

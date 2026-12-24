@@ -62,8 +62,8 @@ public class CTNHCoreEmiPlugin implements EmiPlugin {
     @EN("The abyssal Drowned Ones hold this secret - attempt to trade with them")
     public static Lang platinumMetalCatalystShard2;
 
-    @CN("通过血魔法邪恶的生灵萃取仪式萃取艾尔夫海姆精灵获取")
-    @EN("Obtain it by extracting Alfheim Elves through the Blood Magic Evil Creature Extraction ritual")
+    @CN("通过血魔法邪恶的生灵萃取仪式萃取小精灵获取")
+    @EN("Obtain it by extracting Pixies through the Blood Magic Evil Creature Extraction ritual")
     public static Lang psionicMedulla;
 
     @CN("村庄里的石匠掌握这个古老的技术，成为村庄英雄后他就会传授给你")

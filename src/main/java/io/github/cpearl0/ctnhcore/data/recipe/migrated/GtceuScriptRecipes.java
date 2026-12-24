@@ -37,7 +37,6 @@ import com.enderio.base.common.init.EIOBlocks;
 import com.enderio.base.common.init.EIOFluids;
 import com.enderio.base.common.init.EIOItems;
 import com.magicbee.ctnhmana.registry.CMMachines;
-import com.magicbee.ctnhmana.registry.CMMaterials;
 import com.mo_guang.ctpp.registry.CreateMaterials;
 import com.moguang.ctnhbio.registry.CBItems;
 import com.simibubi.create.AllItems;
@@ -45,8 +44,6 @@ import com.soytutta.mynethersdelight.common.registry.MNDItems;
 import samebutdifferent.ecologics.registry.ModBlocks;
 import twilightforest.init.TFBlocks;
 import vazkii.botania.common.block.BotaniaBlocks;
-import vazkii.botania.common.block.BotaniaFlowerBlocks;
-import vazkii.botania.common.item.BotaniaItems;
 import wayoftime.bloodmagic.common.block.BloodMagicBlocks;
 import wayoftime.bloodmagic.common.fluid.BloodMagicFluids;
 
@@ -497,14 +494,6 @@ public class GtceuScriptRecipes {
                 .outputFluids(ExtraterrestrialAtmosphereMaterials.TWILIGHTFOREST_AIR.getFluid(10000))
                 .save(provider);
 
-        // 2. alfheim_air: circuit 5, dimension mythicbotany:alfheim -> alfheim_air 10000. EUt 64, dur 200
-        GAS_COLLECTOR_RECIPES.recipeBuilder(CTNHCore.id("alfheim_air"))
-                .EUt(64).duration(200)
-                .circuitMeta(5)
-                .dimension(ResourceLocation.parse("mythicbotany:alfheim"))
-                .outputFluids(ExtraterrestrialAtmosphereMaterials.ALFHEIM_AIR.getFluid(10000))
-                .save(provider);
-
         // 3. aether_air: circuit 6, dimension aether:the_aether -> aether_air 10000. EUt 256, dur 200
         GAS_COLLECTOR_RECIPES.recipeBuilder(CTNHCore.id("aether_air"))
                 .EUt(256).duration(200)
@@ -528,13 +517,6 @@ public class GtceuScriptRecipes {
                 .EUt(120).duration(80)
                 .inputFluids(ExtraterrestrialAtmosphereMaterials.TWILIGHTFOREST_AIR.getFluid(4000))
                 .outputFluids(ExtraterrestrialAtmosphereMaterials.LIQUID_TWILIGHTFOREST_AIR.getFluid(4000))
-                .save(provider);
-
-        // 6. alfheim_air_freeze: alfheim_air 4000 -> liquid_alfheim_air 4000. EUt 480, dur 80
-        VACUUM_RECIPES.recipeBuilder(CTNHCore.id("alfheim_air_freeze"))
-                .EUt(480).duration(80)
-                .inputFluids(ExtraterrestrialAtmosphereMaterials.ALFHEIM_AIR.getFluid(4000))
-                .outputFluids(ExtraterrestrialAtmosphereMaterials.LIQUID_ALFHEIM_AIR.getFluid(4000))
                 .save(provider);
 
         // 7. aether_air_freeze: aether_air 4000 -> liquid_aether_air 4000. EUt VA[LuV], dur 80
@@ -562,21 +544,6 @@ public class GtceuScriptRecipes {
                 .outputFluids(Oxygen.getFluid(10000))
                 .outputFluids(CarbonDioxide.getFluid(2000))
                 .outputFluids(Helium.getFluid(500))
-                .save(provider);
-
-        // 10. liquid_alfheim_air: liquid_alfheim_air 100000 -> mana_powder + mana 100 + oxygen 25000 + steam 12000 +
-        // neon 10000 + carbon_dioxide 5000 + helium 5000 + argon 3000. EUt 360, dur 2000
-        DISTILLATION_RECIPES.recipeBuilder(CTNHCore.id("liquid_alfheim_air"))
-                .EUt(360).duration(2000)
-                .inputFluids(ExtraterrestrialAtmosphereMaterials.LIQUID_ALFHEIM_AIR.getFluid(100000))
-                .outputItems(new ItemStack(BotaniaItems.manaPowder))
-                .outputFluids(CMMaterials.Mana.getFluid(100))
-                .outputFluids(Oxygen.getFluid(25000))
-                .outputFluids(Steam.getFluid(12000))
-                .outputFluids(Neon.getFluid(10000))
-                .outputFluids(CarbonDioxide.getFluid(5000))
-                .outputFluids(Helium.getFluid(5000))
-                .outputFluids(Argon.getFluid(3000))
                 .save(provider);
 
         // 11. liquid_aether_air: liquid_aether_air 100000 -> oxygen 25000 + hydrogen 12000 + fluorine 10000 + steam
@@ -815,15 +782,6 @@ public class GtceuScriptRecipes {
                 .inputFluids(ExtraterrestrialAtmosphereMaterials.TWILIGHTFOREST_AIR.getFluid(10000))
                 .outputFluids(Nitrogen.getFluid(2500))
                 .outputFluids(Oxygen.getFluid(2500))
-                .save(provider);
-
-        // 29. alfheim_air centrifuge: alfheim_air 10000 -> mana 5 + oxygen 1500 + helium 1000. EUt 240, dur 800
-        CENTRIFUGE_RECIPES.recipeBuilder(CTNHCore.id("alfheim_air_centrifuge"))
-                .EUt(240).duration(800)
-                .inputFluids(ExtraterrestrialAtmosphereMaterials.ALFHEIM_AIR.getFluid(10000))
-                .outputFluids(CMMaterials.Mana.getFluid(5))
-                .outputFluids(Oxygen.getFluid(1500))
-                .outputFluids(Helium.getFluid(1000))
                 .save(provider);
 
         // 30. venus_air centrifuge: venus_air 10000 -> steam 1500 + carbon_dioxide 1000 + helium 500. EUt 1920, dur 800
@@ -1837,22 +1795,6 @@ public class GtceuScriptRecipes {
                 .notConsumable(GTMultiMachines.VACUUM_FREEZER.asStack())
                 .outputFluids(ExtraterrestrialAtmosphereMaterials.LIQUID_AETHER_AIR.getFluid(500000))
                 .EUt(24768).duration(200)
-                .save(provider);
-
-        // mana_1
-        CTNHRecipeTypes.DIMENSIONAL_GAS_COLLECTION.recipeBuilder(CTNHCore.id("mana_1"))
-                .notConsumable(BotaniaFlowerBlocks.entropinnyum.asItem())
-                .circuitMeta(1)
-                .outputFluids(ExtraterrestrialAtmosphereMaterials.ALFHEIM_AIR.getFluid(200000))
-                .EUt(24768).duration(200)
-                .save(provider);
-
-        // mana_2
-        CTNHRecipeTypes.DIMENSIONAL_GAS_COLLECTION.recipeBuilder(CTNHCore.id("mana_2"))
-                .notConsumable(BotaniaFlowerBlocks.entropinnyum.asItem())
-                .notConsumable(GTMultiMachines.VACUUM_FREEZER.asStack())
-                .outputFluids(ExtraterrestrialAtmosphereMaterials.LIQUID_ALFHEIM_AIR.getFluid(200000))
-                .EUt(122330).duration(200)
                 .save(provider);
 
         // twilight_air1

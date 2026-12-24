@@ -29,7 +29,6 @@ public class CTNHBiomeTagsProvider extends BiomeTagsProvider {
                 .addTag(BiomeTags.IS_NETHER)
                 .addOptionalTag(ResourceLocation.tryBuild("aether", "is_aether"))
                 .addOptionalTag(ResourceLocation.tryBuild("twilightforest", "valid_quest_grove_biomes"))
-                .addOptional(ResourceLocation.tryBuild("mythicbotany", "alfheim"))
                 .addOptional(new ResourceLocation("ad_astra:glacio_ice_peaks"))
                 .addOptional(new ResourceLocation("ad_astra:glacio_snowy_barrens"))
                 .addOptional(new ResourceLocation("ad_astra:infernal_venus_barrens"))
