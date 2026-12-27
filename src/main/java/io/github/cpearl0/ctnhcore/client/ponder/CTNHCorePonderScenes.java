@@ -1,7 +1,6 @@
 package io.github.cpearl0.ctnhcore.client.ponder;
 
 import io.github.cpearl0.ctnhcore.CTNHCore;
-import io.github.cpearl0.ctnhcore.client.ponder.Electric.AssemblyLine;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.ChemicalPlant;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.Cleanroom;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.CokeOven;
@@ -91,11 +90,6 @@ public final class CTNHCorePonderScenes {
         helper.forComponents(GTResearchMachines.HIGH_PERFORMANCE_COMPUTING_ARRAY.getId(),
                 GTResearchMachines.NETWORK_SWITCH.getId())
                 .addStoryBoard("computation/computation_network_bridge", ComputationNetwork::bridge,
-                        CTNHCorePonderTags.CTNHPonder);
-
-        helper.forComponents(GTMultiMachines.ASSEMBLY_LINE.getId())
-                .addStoryBoard("assembly_line/common", AssemblyLine::Basics, CTNHCorePonderTags.CTNHPonder)
-                .addStoryBoard("assembly_line/ae_automation", AssemblyLine::AeAutomation,
                         CTNHCorePonderTags.CTNHPonder);
 
         helper.forComponents(GTNNMultiblocks.NEUTRON_ACTIVATOR.getId())

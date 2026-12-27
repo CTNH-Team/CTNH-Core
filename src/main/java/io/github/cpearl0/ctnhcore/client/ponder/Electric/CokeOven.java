@@ -10,7 +10,7 @@ import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.minecraft.core.Direction;
 
-/** 焦炉的思索场景。装配线的两个场景见 {@link AssemblyLine}。 */
+/** 焦炉的思索场景。 */
 public class CokeOven {
 
     private CokeOven() {}
