@@ -1,6 +1,7 @@
 package io.github.cpearl0.ctnhcore.client.ponder;
 
 import io.github.cpearl0.ctnhcore.CTNHCore;
+import io.github.cpearl0.ctnhcore.client.ponder.Electric.AssemblyLine;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.ChemicalPlant;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.Cleanroom;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.CokeOven;
@@ -71,6 +72,10 @@ public final class CTNHCorePonderScenes {
         helper.forComponents(GTMultiMachines.CLEANROOM.getId())
                 .addStoryBoard("cleanroom/building", Cleanroom::building, CTNHCorePonderTags.CTNHPonder)
                 .addStoryBoard("cleanroom/operation", Cleanroom::operation, CTNHCorePonderTags.CTNHPonder);
+
+        helper.forComponents(GTMultiMachines.ASSEMBLY_LINE.getId())
+                .addStoryBoard("assembly_line/common", AssemblyLine::operation, CTNHCorePonderTags.CTNHPonder)
+                .addStoryBoard("assembly_line/ae_automation", AssemblyLine::automation, CTNHCorePonderTags.CTNHPonder);
 
         helper.forComponents(MultiblocksA.VOID_MINER.getId())
                 .addStoryBoard("void_miner", VoidMiner::common, CTNHCorePonderTags.CTNHPonder);
