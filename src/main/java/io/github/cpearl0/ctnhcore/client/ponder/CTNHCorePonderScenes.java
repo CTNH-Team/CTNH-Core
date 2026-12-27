@@ -11,15 +11,24 @@ import io.github.cpearl0.ctnhcore.client.ponder.Electric.NeutronActivator;
 import io.github.cpearl0.ctnhcore.client.ponder.Electric.VoidMiner;
 import io.github.cpearl0.ctnhcore.client.ponder.Kinetic.*;
 import io.github.cpearl0.ctnhcore.client.ponder.Misc.Drum;
+import io.github.cpearl0.ctnhcore.client.ponder.Misc.PowerBasics;
 import io.github.cpearl0.ctnhcore.client.ponder.Misc.WrenchUsage;
 import io.github.cpearl0.ctnhcore.client.ponder.example.ChemicalReactorUi;
+import io.github.cpearl0.ctnhcore.client.ponder.quest.ConnectionLessons;
+import io.github.cpearl0.ctnhcore.client.ponder.quest.FluidLessons;
+import io.github.cpearl0.ctnhcore.client.ponder.quest.MultiblockLayers;
+import io.github.cpearl0.ctnhcore.client.ponder.quest.PowerLessons;
+import io.github.cpearl0.ctnhcore.client.ponder.quest.WorkshopLessons;
 import io.github.cpearl0.ctnhcore.data.tags.ItemTags;
 import io.github.cpearl0.ctnhcore.registry.machines.multiblock.GTNNMultiblocks;
 import io.github.cpearl0.ctnhcore.registry.machines.multiblock.MultiblocksA;
 
 import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
+import com.gregtechceu.gtceu.common.data.GTItems;
 import com.gregtechceu.gtceu.common.data.GTMachines;
+import com.gregtechceu.gtceu.common.data.GTMaterialBlocks;
 import com.gregtechceu.gtceu.common.data.GTMaterialItems;
 import com.gregtechceu.gtceu.common.data.GTMaterials;
 import com.gregtechceu.gtceu.common.data.machines.GCYMMachines;
@@ -39,6 +48,10 @@ public final class CTNHCorePonderScenes {
     private CTNHCorePonderScenes() {}
 
     public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+        helper.forComponents(GTMachines.MACERATOR[GTValues.LV].getId(), GTMachines.MACERATOR[GTValues.MV].getId())
+                .addStoryBoard("gt_overclock", PowerBasics::overclock, CTNHCorePonderTags.Misc);
+        helper.forComponents(GTMachines.ENERGY_INPUT_HATCH[GTValues.LV].getId())
+                .addStoryBoard("gt_voltage", PowerBasics::voltage, CTNHCorePonderTags.Misc);
         helper.forComponents(MultiblocksA.MEADOW.getId())
                 .addStoryBoard("meadow/common", Meadow::Common, CTNHCorePonderTags.CTNHPonder);;
         CTNHPonderItemTags.forItemTags(helper, GTMachines.STEEL_DRUM.getId(), List.of(ItemTags.DRUMS))
@@ -99,6 +112,43 @@ public final class CTNHCorePonderScenes {
         helper.forComponents(ResourceLocation.fromNamespaceAndPath("jackseconomy", "mechanical_exporter"))
                 .addStoryBoard("mechanicalexporter/common", MechanicalExporter::Common, CTNHCorePonderTags.CTNHPonder);
 
+        registerQuestLessons(helper);
         CTNHCore.LOGGER.info("Ponder scenes initialized");
+    }
+
+    private static void registerQuestLessons(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+        var tag = CTNHCorePonderTags.Misc;
+        // FTB Quests is optional. The book's pages follow the chapter's quest order.
+        var book = ResourceLocation.fromNamespaceAndPath("ftbquests", "book");
+        helper.forComponents(GTMachines.BENDER[GTValues.LV].getId(), book)
+                .addStoryBoard("quest/tool_grid", WorkshopLessons::toolGrid, tag);
+        helper.forComponents(
+                GTMaterialBlocks.FLUID_PIPE_BLOCKS.get(TagPrefix.pipeNormalFluid, GTMaterials.Bronze).getId(),
+                book)
+                .addStoryBoard("quest/pipe_direction", ConnectionLessons::pipeDirection, tag);
+        helper.forComponents(GTMachines.DIODE[GTValues.LV].getId(), book)
+                .addStoryBoard("quest/cable_diode", ConnectionLessons::cableDiode, tag);
+        helper.forComponents(GTMachines.COMPRESSOR[GTValues.MV].getId(), book)
+                .addStoryBoard("quest/overclock_race", PowerLessons::overclockRace, tag);
+        helper.forComponents(GTItems.FLUID_CELL_UNIVERSAL.getId(), book)
+                .addStoryBoard("quest/fluid_cells", FluidLessons::cells, tag);
+        helper.forComponents(GTMachines.WIREMILL[GTValues.LV].getId(), book)
+                .addStoryBoard("quest/machine_tools", WorkshopLessons::tools, tag);
+        helper.forComponents(GTMachines.MIXER[GTValues.LV].getId(), book)
+                .addStoryBoard("quest/machine_ui", WorkshopLessons::machineUi, tag);
+        helper.forComponents(GTMachines.COKE_OVEN_HATCH.getId(), book)
+                .addStoryBoard("quest/multiblock_layers", MultiblockLayers::preview, tag);
+        helper.forComponents(GTMachines.ELECTRIC_FURNACE[GTValues.MV].getId(), book)
+                .addStoryBoard("quest/line_voltage", PowerLessons::lineVoltage, tag);
+        helper.forComponents(GTMachines.ASSEMBLER[GTValues.MV].getId(), book)
+                .addStoryBoard("quest/recipe_voltage", PowerLessons::recipeVoltage, tag);
+        helper.forComponents(GTMultiMachines.ELECTRIC_BLAST_FURNACE.getId(), book)
+                .addStoryBoard("quest/dual_hatch", PowerLessons::dualHatch, tag);
+        helper.forComponents(GTMachines.ENERGY_INPUT_HATCH_16A[GTValues.EV].getId(), book)
+                .addStoryBoard("quest/hatch_power", PowerLessons::hatchPower, tag);
+        helper.forComponents(GTMachines.FLUID_IMPORT_HATCH[GTValues.LV].getId(), book)
+                .addStoryBoard("quest/fluid_hatches", FluidLessons::hatches, tag);
+        helper.forComponents(GTResearchMachines.COMPUTATION_HATCH_RECEIVER.getId(), book)
+                .addStoryBoard("quest/computation_link", ConnectionLessons::computationLink, tag);
     }
 }
