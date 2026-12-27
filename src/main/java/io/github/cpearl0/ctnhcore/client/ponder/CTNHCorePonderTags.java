@@ -67,7 +67,6 @@ public final class CTNHCorePonderTags {
                 .add(GTMultiMachines.DISTILLATION_TOWER.getId())
                 .add(GCYMMachines.LARGE_DISTILLERY.getId())
                 .add(GTMultiMachines.CLEANROOM.getId())
-                .add(GTMultiMachines.ASSEMBLY_LINE.getId())
                 .add(GTResearchMachines.HIGH_PERFORMANCE_COMPUTING_ARRAY.getId())
                 .add(GTResearchMachines.NETWORK_SWITCH.getId())
                 .add(GTNNMultiblocks.NEUTRON_ACTIVATOR.getId())
