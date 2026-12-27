@@ -9,10 +9,14 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import com.Imphuls3.createcafe.core.registry.FluidRegistry;
 import com.aetherteam.aether.item.AetherItems;
 import com.hollingsworth.arsnouveau.setup.registry.BlockRegistry;
+import com.magicbee.ctnhmana.registry.CMBlocks;
+import com.magicbee.ctnhmana.registry.CMItems;
+import com.magicbee.ctnhmana.registry.CMMaterials;
 import com.mo_guang.ctpp.data.recipe.builder.create.MixingRecipeBuilder;
 import samebutdifferent.ecologics.registry.ModItems;
 
@@ -28,6 +32,23 @@ public class CafeRecipes {
     }
 
     private static void mixingRecipes(Consumer<FinishedRecipe> provider) {
+        MixingRecipeBuilder.builder(CTNHCore.id("mixing/faded_dough"))
+                .input(CMItems.FADED_WHEAT.get())
+                .input(CMItems.FADED_ALOE.get())
+                .result(CMItems.FADED_DOUGH.asStack(2))
+                .save(provider);
+
+        MixingRecipeBuilder.builder(CTNHCore.id("mixing/elven_syrup"))
+                .input(Items.SUGAR)
+                .input(CMBlocks.ELVEN_BERRIES.asItem())
+                .resultFluid(CMMaterials.ElvenSyrup.getFluid(250))
+                .save(provider);
+        MixingRecipeBuilder.builder(CTNHCore.id("mixing/collapse_syrup"))
+                .input(Items.SUGAR)
+                .input(CMItems.COLLAPSE_BERRIES.get())
+                .resultFluid(CMMaterials.CollapseSyrup.getFluid(250))
+                .save(provider);
+
         // blueberry_tea: aether:blue_berry + milk 250 + melted_sugar 250 -> blueberry_tea 500 (heated)
         MixingRecipeBuilder.builder(CTNHCore.id("cafe_blueberry_tea"))
                 .input(BLUE_BERRY)

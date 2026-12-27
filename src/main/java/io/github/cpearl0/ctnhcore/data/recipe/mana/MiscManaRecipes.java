@@ -9,10 +9,15 @@ import com.gregtechceu.gtceu.common.data.GTMaterials;
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
 
 import com.enderio.api.capability.StoredEntityData;
 import com.enderio.base.common.init.EIOItems;
 import com.magicbee.ctnhmana.api.recipe.condition.HellForgeCondition;
+import com.magicbee.ctnhmana.registry.CMBlocks;
+import com.magicbee.ctnhmana.registry.CMItems;
+import com.simibubi.create.AllItems;
+import vectorwing.farmersdelight.data.builder.CookingPotRecipeBuilder;
 import wayoftime.bloodmagic.common.fluid.BloodMagicFluids;
 
 import java.util.function.Consumer;
@@ -25,6 +30,31 @@ import static wayoftime.bloodmagic.common.item.BloodMagicItems.REAGENT_BLOOD_LIG
 public class MiscManaRecipes {
 
     public static void init(Consumer<FinishedRecipe> provider) {
+        CookingPotRecipeBuilder.cookingPotRecipe(CMItems.MIRACLE_PRESERVES.get(), 1, 600, 0.35F, Items.GLASS_BOTTLE)
+                .addIngredient(CMBlocks.ELVEN_BERRIES.asItem())
+                .addIngredient(CMItems.COLLAPSE_BERRIES.get())
+                .addIngredient(CMItems.MANA_HONEY_BOTTLE.get())
+                .addIngredient(CMItems.ABYSSAL_MANA_HONEY.get())
+                .addIngredient(Items.SUGAR)
+                .unlockedByAnyIngredient(CMItems.ABYSSAL_MANA_HONEY.get())
+                .build(provider, CTNHCore.id("cooking/miracle_preserves"));
+
+        CookingPotRecipeBuilder.cookingPotRecipe(CMItems.COLLAPSE_LAYER_PANCAKE.get(), 1, 600, 0.35F)
+                .addIngredient(Items.EGG)
+                .addIngredient(AllItems.WHEAT_FLOUR.get())
+                .addIngredient(CMItems.SHROUD_CACTUS_FRUIT.get())
+                .addIngredient(CMItems.COLLAPSE_BERRIES.get(), 2)
+                .addIngredient(CMItems.FADED_ALOE.get())
+                .unlockedByAnyIngredient(CMItems.COLLAPSE_BERRIES.get())
+                .build(provider, CTNHCore.id("cooking/collapse_layer_pancake"));
+
+        CookingPotRecipeBuilder.cookingPotRecipe(CMItems.IRIDESCENT_CANDY.get(), 4, 200, 0.35F)
+                .addIngredient(CMBlocks.IRIDESCENT_CLUSTER.asItem())
+                .addIngredient(Items.SUGAR, 2)
+                .addIngredient(CMBlocks.CAMOUFLAGE_CACTUS.asItem())
+                .unlockedByAnyIngredient(CMBlocks.IRIDESCENT_CLUSTER.asItem())
+                .build(provider, CTNHCore.id("cooking/iridescent_candy"));
+
         var filled = EIOItems.FILLED_SOUL_VIAL.get().getDefaultInstance();
         CompoundTag tag = filled.getOrCreateTag();
         CompoundTag entityTag = new CompoundTag();
