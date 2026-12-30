@@ -18,12 +18,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import tech.vixhentx.mcmod.ctnhlib.client.ponder.PonderPlayback;
 
 @Mixin(PonderUI.class)
 public class PonderUISpeederMixin implements PonderSpeedKeys.Controller {
-
-    @Unique
-    private static final int CTNHCORE_MAX_SPEED_LEVEL = 10;
 
     @Unique
     private static final int CTNHCORE_TEXT_IDLE = 0x888888;
@@ -42,7 +40,7 @@ public class PonderUISpeederMixin implements PonderSpeedKeys.Controller {
 
     @Override
     public void ctnhcore$changeSpeed(int delta) {
-        ctnhcore$speedLevel = delta == 0 ? 1 : Mth.clamp(ctnhcore$speedLevel + delta, 1, CTNHCORE_MAX_SPEED_LEVEL);
+        ctnhcore$speedLevel = delta == 0 ? 1 : Mth.clamp(ctnhcore$speedLevel + delta, 1, PonderPlayback.MAX_SPEED);
     }
 
     // Screen.tick is remapped in production, but PonderScene.tick keeps its name.
@@ -60,9 +58,7 @@ public class PonderUISpeederMixin implements PonderSpeedKeys.Controller {
             return;
         }
         PonderScene scene = ((PonderUI) (Object) this).getActiveScene();
-        for (int i = 0; i < extraTicks; i++) {
-            scene.tick();
-        }
+        PonderPlayback.advance(scene, extraTicks);
     }
 
     @Inject(method = "renderWidgets", at = @At("TAIL"), remap = false)
