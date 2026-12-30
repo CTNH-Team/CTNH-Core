@@ -144,18 +144,6 @@
     {
       "id": "ae2cs:charged_certus_quartz_ore_placed",
       "required": false
-    },
-    {
-      "id": "mythicbotany:elementium_ore",
-      "required": false
-    },
-    {
-      "id": "mythicbotany:dragonstone_ore",
-      "required": false
-    },
-    {
-      "id": "mythicbotany:gold_ore",
-      "required": false
     }
   ]
 }

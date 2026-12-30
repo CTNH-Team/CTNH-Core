@@ -36,10 +36,6 @@
     {
       "id": "#ad_astra:has_glacio_structure",
       "required": false
-    },
-    {
-      "id": "mythicbotany:alfheim",
-      "required": false
     }
   ]
 }
