@@ -40,7 +40,8 @@ public class CTNHMultiblockMachines {
                     .where("#", Predicates.air().or(Predicates.blocks(GTPBlocks.EMPTY_PORTAL_BLOCK.get())))
                     .build())
             .workableCasingModel(ResourceLocation.fromNamespaceAndPath("botania", "block/glimmering_livingwood_log"),
-                    ResourceLocation.fromNamespaceAndPath("gtportal", "block/single_dimensional_portal_controller_overlay"))
+                    ResourceLocation.fromNamespaceAndPath("gtportal",
+                            "block/single_dimensional_portal_controller_overlay"))
             .register();
 
     public static void init() {

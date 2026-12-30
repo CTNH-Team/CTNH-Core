@@ -47,7 +47,7 @@ public class MiscManaRecipes {
                 .addIngredient(CMItems.ABYSSAL_MANA_HONEY.get())
                 .addIngredient(Items.SUGAR)
                 .unlockedByAnyIngredient(CMItems.ABYSSAL_MANA_HONEY.get())
-                .save(provider, CTNHCore.id("cooking/miracle_preserves"));
+                .build(provider, CTNHCore.id("cooking/miracle_preserves"));
 
         CookingPotRecipeBuilder.cookingPotRecipe(CMItems.COLLAPSE_LAYER_PANCAKE.get(), 1, 600, 0.35F)
                 .addIngredient(Items.EGG)
@@ -56,14 +56,14 @@ public class MiscManaRecipes {
                 .addIngredient(CMItems.COLLAPSE_BERRIES.get(), 2)
                 .addIngredient(CMItems.FADED_ALOE.get())
                 .unlockedByAnyIngredient(CMItems.COLLAPSE_BERRIES.get())
-                .save(provider, CTNHCore.id("cooking/collapse_layer_pancake"));
+                .build(provider, CTNHCore.id("cooking/collapse_layer_pancake"));
 
         CookingPotRecipeBuilder.cookingPotRecipe(CMItems.IRIDESCENT_CANDY.get(), 4, 200, 0.35F)
                 .addIngredient(CMBlocks.IRIDESCENT_CLUSTER.asItem())
                 .addIngredient(Items.SUGAR, 2)
                 .addIngredient(CMBlocks.CAMOUFLAGE_CACTUS.asItem())
                 .unlockedByAnyIngredient(CMBlocks.IRIDESCENT_CLUSTER.asItem())
-                .save(provider, CTNHCore.id("cooking/iridescent_candy"));
+                .build(provider, CTNHCore.id("cooking/iridescent_candy"));
 
         var filled = EIOItems.FILLED_SOUL_VIAL.get().getDefaultInstance();
         CompoundTag tag = filled.getOrCreateTag();

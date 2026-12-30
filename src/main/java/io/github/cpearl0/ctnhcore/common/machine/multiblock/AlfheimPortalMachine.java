@@ -57,6 +57,7 @@ public final class AlfheimPortalMachine extends SingleDimensionPortalControllerM
 
     @Persisted
     private final CustomItemStackHandler locator = new CustomItemStackHandler(1) {
+
         @Override
         public int getSlotLimit(int slot) {
             return 1;
@@ -85,6 +86,7 @@ public final class AlfheimPortalMachine extends SingleDimensionPortalControllerM
     @Override
     protected RecipeLogic createRecipeLogic(Object... args) {
         return new PortalLogic(this) {
+
             @Override
             public void serverTick() {
                 if (!isSuspend()) tickPortal();
@@ -104,8 +106,10 @@ public final class AlfheimPortalMachine extends SingleDimensionPortalControllerM
 
     private void tickPortal() {
         if (!(getLevel() instanceof ServerLevel level) || !isFormed()) return;
-        if (!hasLocator() || level.dimension().equals(Alfheim.LEVEL) || level.getServer().getLevel(Alfheim.LEVEL) == null ||
-                energyContainer.getEnergyStored() < EU_PER_TICK || energyContainer.removeEnergy(EU_PER_TICK) != EU_PER_TICK) {
+        if (!hasLocator() || level.dimension().equals(Alfheim.LEVEL) ||
+                level.getServer().getLevel(Alfheim.LEVEL) == null ||
+                energyContainer.getEnergyStored() < EU_PER_TICK ||
+                energyContainer.removeEnergy(EU_PER_TICK) != EU_PER_TICK) {
             if (checkSavedPortal || open || getRecipeLogic().isWorking()) closeGate();
             return;
         }
@@ -206,7 +210,8 @@ public final class AlfheimPortalMachine extends SingleDimensionPortalControllerM
                 player.setPortalCooldown();
                 continue;
             }
-            player.teleportTo(destination, landing.x, landing.y, landing.z, Set.of(), player.getYRot(), player.getXRot());
+            player.teleportTo(destination, landing.x, landing.y, landing.z, Set.of(), player.getYRot(),
+                    player.getXRot());
             if (player.serverLevel() == destination) {
                 player.fallDistance = 0;
                 player.setDeltaMovement(Vec3.ZERO);
@@ -226,7 +231,8 @@ public final class AlfheimPortalMachine extends SingleDimensionPortalControllerM
             if (!floor.isFaceSturdy(level, feet.below(), Direction.UP) || !floor.getFluidState().isEmpty() ||
                     floor.is(BlockTags.LEAVES) || floor.is(Blocks.MAGMA_BLOCK) || floor.is(Blocks.CACTUS) ||
                     floor.is(Blocks.CAMPFIRE) || floor.is(Blocks.SOUL_CAMPFIRE) ||
-                    !level.isEmptyBlock(feet) || !level.isEmptyBlock(feet.above())) continue;
+                    !level.isEmptyBlock(feet) || !level.isEmptyBlock(feet.above()))
+                continue;
             var center = Vec3.atBottomCenterOf(feet);
             var bounds = player.getDimensions(Pose.STANDING).makeBoundingBox(center);
             if (level.noCollision(player, bounds) && !level.containsAnyLiquid(bounds)) return center;
