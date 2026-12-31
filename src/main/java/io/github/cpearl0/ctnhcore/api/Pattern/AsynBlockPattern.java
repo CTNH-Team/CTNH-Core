@@ -3,6 +3,7 @@ package io.github.cpearl0.ctnhcore.api.Pattern;
 import io.github.cpearl0.ctnhcore.CTNHConfig;
 import io.github.cpearl0.ctnhcore.CTNHCore;
 import io.github.cpearl0.ctnhcore.common.item.MEAdvancedTerminalBehavior;
+import io.github.cpearl0.ctnhcore.common.machine.multiblock.electric.RoboticAssemblyLineMachine;
 import io.github.cpearl0.ctnhcore.utils.OrientedItem;
 
 import com.gregtechceu.gtceu.api.machine.feature.multiblock.IMultiController;
@@ -69,6 +70,7 @@ public class AsynBlockPattern extends BlockPattern {
     // private final Queue<BuildTask> buildQueue = new ConcurrentLinkedQueue<>();
     @Getter
     private boolean completed = false;
+    private Runnable finishBelt;
 
     static Direction[] FACINGS = { Direction.SOUTH, Direction.NORTH, Direction.WEST, Direction.EAST, UP,
             Direction.DOWN };
@@ -129,17 +131,15 @@ public class AsynBlockPattern extends BlockPattern {
                     task.execute();
                 }
             }
+            if (buildQueue.isEmpty()) {
+                completed = true;
+                if (finishBelt != null) finishBelt.run();
+            }
         } catch (RuntimeException e) {
             // 本方法由 ServerTickEvent 调用，抛出去就是炸服。单个方块放不下只该放弃这次建造。
             buildQueue.clear();
             completed = true;
             CTNHCore.LOGGER.error("Auto-build failed at {}, aborting this build", failingPos, e);
-            return;
-        }
-
-        if (buildQueue.isEmpty()) {
-            completed = true;
-
         }
     }
 
@@ -161,11 +161,18 @@ public class AsynBlockPattern extends BlockPattern {
             }
         }
 
-        // 执行分层构建
-        // executeLayeredBuilding(context, repeatCounts);
-
-        // 调整所有方块的朝向
-        // adjustAllBlockFacings(context);
+        // Isolated Create belts break on their first tick. Place the entire row in one batch.
+        if (context.controller instanceof RoboticAssemblyLineMachine line) {
+            int length = repeatCounts[3];
+            Set<BlockPos> positions = new HashSet<>();
+            for (int i = 0; i < length; i++) positions.add(line.beltPosition(i));
+            var belts = buildQueue.stream().filter(task -> positions.contains(task.pos)).toList();
+            buildQueue.removeAll(belts);
+            finishBelt = () -> {
+                belts.forEach(BuildTask::execute);
+                line.connectTerminalBelt(length);
+            };
+        }
     }
 
     private void generateLayerTasks(BuildContext context, int layerIndex, int z) {

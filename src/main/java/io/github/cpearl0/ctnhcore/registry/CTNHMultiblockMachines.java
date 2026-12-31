@@ -47,6 +47,7 @@ public class CTNHMultiblockMachines {
     public static void init() {
         MultiblocksA.init();
         MultiblocksB.init();
+        CTNHRoboticAssemblyLine.init();
         MultiblocksC.init();
         GTNNMultiblocks.init();
         Mechanical.init();
