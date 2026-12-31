@@ -37,25 +37,6 @@ public class NetherOres {
                             .surfaceRock(GTMaterials.Nickel)
                             .placement(ABOVE)));
 
-    public static final GTOreDefinition MONAZITE_VEIN_NT = create("monazite_vein_nt",
-            "Nether Monazite Vein",
-            "下界独居石矿脉",
-            vein -> vein
-                    .clusterSize(UniformInt.of(25, 30))
-                    .density(0.25f)
-                    .weight(30)
-                    .layer(WorldGenLayers.NETHERRACK)
-                    .heightRangeUniform(20, 40)
-                    .biomes(BiomeTags.IS_NETHER)
-                    .layeredVeinGenerator(generator -> generator
-                            .buildLayerPattern(pattern -> pattern
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Monazite).size(2, 4))
-                                    .layer(l -> l.weight(2).mat(GTMaterials.Bastnasite).size(2, 4))
-                                    .layer(l -> l.weight(1).mat(GTMaterials.Neodymium))))
-                    .surfaceIndicatorGenerator(indicator -> indicator
-                            .surfaceRock(GTMaterials.Bastnasite)
-                            .placement(ABOVE)));
-
     public static final GTOreDefinition REDSTONE_VEIN_NT = create("redstone_vein_nt",
             "Nether Redstone Vein",
             "下界红石矿脉",

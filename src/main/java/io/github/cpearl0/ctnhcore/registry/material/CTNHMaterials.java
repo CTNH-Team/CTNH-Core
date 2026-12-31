@@ -138,7 +138,6 @@ public class CTNHMaterials {
     public static Material COMPRESSED_AETHER;
     public static Material PreciousAlloy;
     public static Material Cryolite;
-    public static Material Zircon;
     public static Material Zirkelite;
     public static Material Nickeline;
     public static Material TrisodiumPhosphate;
@@ -182,7 +181,6 @@ public class CTNHMaterials {
     public static Material RhodiumSulfurCrystal;
     public static Material RutheniumAmalgam;
     public static Material OsmiumIronSpinel;
-    public static Material MeteoricTroilite;
     public static Material PalladiumSulfide;
     public static Material SolarFlareBlackDiamond;
     public static Material Cerite;
@@ -424,15 +422,6 @@ public class CTNHMaterials {
                 .buildAndRegister()
                 .setFormula("Na3AlF6", true);
 
-        Zircon = REGISTRATE.material(CTNHCore.id("zircon"))
-                .cnlang("锆石")
-                .gem()
-                .ore()
-                .addOreByproducts(GTMaterials.SiliconDioxide, GTMaterials.Yttrium)
-                .color(0xEB9E3F)
-                .iconSet(GEM_VERTICAL)
-                .components(Zirconium, 1, Silicon, 1, Oxygen, 4)
-                .buildAndRegister();
         Zirkelite = REGISTRATE.material(CTNHCore.id("zirkelite"))
                 .cnlang("钛锆钍石")
                 .dust()
@@ -824,15 +813,6 @@ public class CTNHMaterials {
                 .flags(GENERATE_PLATE, GENERATE_ROD, CRYSTALLIZABLE, DISABLE_DECOMPOSITION)
                 .components(Osmium, 1, Iron, 2, Oxygen, 4)
                 .addOreByproducts(RarestMetalMixture, Iron, Cinnabar)
-                .buildAndRegister();
-        MeteoricTroilite = REGISTRATE.material(CTNHCore.id("meteoric_troilite"))
-                .cnlang("陨硫铁镍")
-                .ore()
-                .color(0x696969).secondaryColor(0x2F4F4F)
-                .iconSet(METALLIC)
-                .flags(DECOMPOSITION_BY_ELECTROLYZING)
-                .components(Iron, 1, Nickel, 1, Sulfur, 1)
-                .addOreByproducts(Nickel, Platinum, Iridium)
                 .buildAndRegister();
         PalladiumSulfide = REGISTRATE.material(CTNHCore.id("palladium_sulfide"))
                 .cnlang("硫晶钯矿")
