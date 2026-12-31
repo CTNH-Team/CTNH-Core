@@ -12,6 +12,7 @@ import net.minecraft.data.recipes.FinishedRecipe;
 
 import java.util.function.Consumer;
 
+import static com.ctnh.ctnhastral.data.CAMaterials.Zircon;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.block;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.gemExquisite;
 import static com.gregtechceu.gtceu.common.data.GTMaterials.*;
