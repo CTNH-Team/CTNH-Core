@@ -48,8 +48,8 @@ public final class CTNHRoboticAssemblyLine {
             .tooltips(RoboticAssemblyLineMachine.layout.translate(), RoboticAssemblyLineMachine.speed.translate())
             .appearanceBlock(CASING_TUNGSTENSTEEL_ROBUST)
             .pattern(definition -> FactoryBlockPattern.start(BACK, UP, RIGHT)
-                    .aisle("EEEEE", "RRRRR", "RGRGR", "RDRDR", " RRR ", "     ")
-                    .aisle("RRRRR", "R...R", "S...R", "R...R", " CCC ", "     ")
+                    .aisle("EEEEE", "RRRRR", "RGRGR", "RGRGR", " RRR ", "     ")
+                    .aisle("RRRRR", "D...R", "S...R", "R...R", " CCC ", "     ")
                     .aisle("RRRRR", "RRRRR", "RGRGR", "RGRGR", "RRRRR", " RRR ")
                     .aisle("FRRRR", "IABAR", "L...L", "L...L", "RU.UR", " GCG ").setRepeatable(4, 16)
                     .aisle("RRRRR", "RRORR", "RGRGR", "RGRGR", "RRRRR", " RRR ")
@@ -58,7 +58,9 @@ public final class CTNHRoboticAssemblyLine {
                     .where('E', blocks(CASING_TUNGSTENSTEEL_ROBUST.get())
                             .or(abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1).setMaxGlobalLimited(2)))
                     .where('G', blocks(CASING_GRATE.get()))
-                    .where('D', dataHatchPredicate(blocks(CASING_GRATE.get())))
+                    .where('D', ConfigHolder.INSTANCE.machines.enableResearch ?
+                            abilities(PartAbility.DATA_ACCESS, PartAbility.OPTICAL_DATA_RECEPTION).setExactLimit(1) :
+                            blocks(CASING_TUNGSTENSTEEL_ROBUST.get()))
                     .where('C', blocks(CASING_ASSEMBLY_CONTROL.get()))
                     .where('L', blocks(CASING_LAMINATED_GLASS.get()))
                     .where('I', abilities(PartAbility.IMPORT_ITEMS))
