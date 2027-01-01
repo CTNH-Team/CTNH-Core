@@ -50,13 +50,9 @@ public final class RoboticAssemblyLineMachine extends AssemblyLineMachine implem
     @EN("Install an upright and a ceiling arm on each side of the belt to load, process and advance the assembly")
     public static Lang layout;
 
-    @CN("最低机械臂等级限制配方等级。同级速度为 1 倍，每高一级增加 0.1 倍")
-    @EN("The lowest arm tier limits recipes. Speed starts at 1× and gains 0.1× per tier above the recipe")
+    @CN("按整线最低机械臂等级计算。与配方同级时为 1 倍速，每高一级加 0.1 倍，每低一级减 0.2 倍，最低 0.1 倍")
+    @EN("The lowest arm tier sets crafting speed. Start at 1×, add 0.1× per tier above the recipe or subtract 0.2× per tier below it, down to 0.1×")
     public static Lang speed;
-
-    @CN("机械臂等级不足，需要 %s，当前最低为 %s")
-    @EN("Requires %s arms. Lowest installed tier is %s")
-    private static Lang insufficient;
 
     @CN("最低机械臂等级：%s")
     @EN("Lowest arm tier: %s")
@@ -79,11 +75,15 @@ public final class RoboticAssemblyLineMachine extends AssemblyLineMachine implem
         if (!(machine instanceof RoboticAssemblyLineMachine assembly)) {
             return RecipeModifier.nullWrongType(RoboticAssemblyLineMachine.class, machine);
         }
-        int tier = assembly.line.tier;
-        if (tier < recipe.tier) return insufficient.translate(GTValues.VNF[recipe.tier], GTValues.VNF[tier]);
         // GT's normal overclock already ran. Keep the original recipe tier and EU/t.
-        recipe.duration = Math.max(1, (int) (recipe.duration * 10L / (10 + tier - recipe.tier)));
+        long duration = recipe.duration * 10L / assembly.speedTenths(recipe.tier);
+        recipe.duration = (int) Math.max(1, Math.min(Integer.MAX_VALUE, duration));
         return null;
+    }
+
+    private int speedTenths(int recipeTier) {
+        int difference = line.tier - recipeTier;
+        return difference >= 0 ? 10 + difference : Math.max(1, 10 + 2 * difference);
     }
 
     @Override
@@ -93,7 +93,7 @@ public final class RoboticAssemblyLineMachine extends AssemblyLineMachine implem
         text.add(info.translate(GTValues.VNF[line.tier]));
         var recipe = getRecipeLogic().getLastRecipe();
         if (recipe != null && getRecipeLogic().isActive()) {
-            text.add(multiplier.translate((10 + line.tier - recipe.tier) / 10.0));
+            text.add(multiplier.translate(speedTenths(recipe.tier) / 10.0));
         }
     }
 
