@@ -31,7 +31,7 @@ import static com.gregtechceu.gtceu.api.GTValues.VA;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.block;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.ingot;
 import static com.magicbee.ctnhmana.registry.CMRecipeTypes.HELL_FORGE_RECIPES;
-import static com.magicbee.ctnhmana.registry.CMRecipeTypes.MANA_REACTOR_RECIPES;
+import static com.magicbee.ctnhmana.registry.CMRecipeTypes.MANA_TRANSFORMER_RECIPES;
 import static wayoftime.bloodmagic.common.item.BloodMagicItems.REAGENT_BINDING;
 import static wayoftime.bloodmagic.common.item.BloodMagicItems.REAGENT_BLOOD_LIGHT;
 
@@ -97,7 +97,7 @@ public class MiscManaRecipes {
             for (Material input : metals) {
                 if (input == output) continue;
                 String id = "convert_" + input.getName() + "_to_" + output.getName();
-                MANA_REACTOR_RECIPES.recipeBuilder(CTNHCore.id(id))
+                MANA_TRANSFORMER_RECIPES.recipeBuilder(CTNHCore.id(id))
                         .addCondition(new ZenithCondition(true, "GT", 1))
                         .notConsumable(ExtraBotanyBlocks.dimensionCatalyst.asItem())
                         .circuitMeta(i + 1)
