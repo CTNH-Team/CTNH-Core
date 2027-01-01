@@ -29,6 +29,7 @@
     "ftbchunks.HeightUtilsMixin",
     "ftbessentials.TeleportCommandsMixin",
     "gtceu.GTBlocksMixin",
+    "gtceu.AssemblyLineAutoBuildMixin",
     "gtceu.ItemMaterialDataMixin",
     "gtceu.orevein.ClientProxyAccessor",
     "javd.PortalBlockMixin",
@@ -40,6 +41,9 @@
     "vintageimprovements.LatheMovingBlockMixin"
   ],
   "client": [
+    "create.AssemblyBeltBlockEntityMixin",
+    "create.AssemblyBeltRendererMixin",
+    "create.AssemblyBeltVisualMixin",
     "creatediesel.DistillationCategoryMixin",
     "emi.JemiRecipeMixin",
     "emi.JemiStackSerializerMixin",
