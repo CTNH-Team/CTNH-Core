@@ -719,7 +719,7 @@ public class GtceuScriptRecipes {
                 .chancedOutput(dust, Carbon, 64, 5000, 1000)
                 // 氧化硅岩混合物是 CTNH 的材质，原脚本写成 gtceu: 前缀查不到
                 .chancedOutput(dust, NaquadahMaterials.NaquadahOxideMixture, 36, 3000, 1000)
-                .chancedOutput(dust, Zircon, 36, 2000, 1000)
+                .chancedOutput(dust, CTNHMaterials.Zircon, 36, 2000, 1000)
                 .chancedOutput(dustSmall, Plutonium239, 32, 1000, 100)
                 .chancedOutput(dustSmall, Uranium235, 24, 800, 100)
                 .chancedOutput(dustTiny, Naquadah, 8, 100, 500)
@@ -752,7 +752,7 @@ public class GtceuScriptRecipes {
         CENTRIFUGE_RECIPES.recipeBuilder(CTNHCore.id("zirkelite_dust_one_two"))
                 .EUt(480).duration(300)
                 .inputItems(dust, UncategorizedMaterials.ALKALINE_SLAG)
-                .outputItems(dust, Zircon, 6)
+                .outputItems(dust, CTNHMaterials.Zircon, 6)
                 .outputItems(dust, Rutile, 2)
                 .outputItems(dust, NiobiumTantalumJointProcessingMaterials.NIOBIUM_OXIDE, 6)
                 .save(provider);
